@@ -122,7 +122,7 @@
             </select>
           </label>
           <label class="item-card__field">
-            <span>Вид номенклатуры</span>
+            <span>Тип</span>
             <select
               [value]="item().typeId ?? ''"
               (change)="setSelect('typeId', $event)"
@@ -130,6 +130,18 @@
               <option value="">— не выбран —</option>
               @for (type of types; track type.id) {
                 <option [value]="type.id">{{ type.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="item-card__field">
+            <span>Вид номенклатуры</span>
+            <select
+              [value]="item().kindId ?? ''"
+              (change)="setSelect('kindId', $event)"
+            >
+              <option value="">— не выбран —</option>
+              @for (kind of kinds; track kind.id) {
+                <option [value]="kind.id">{{ kind.name }}</option>
               }
             </select>
           </label>

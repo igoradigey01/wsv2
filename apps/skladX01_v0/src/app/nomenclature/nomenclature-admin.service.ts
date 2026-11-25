@@ -32,6 +32,8 @@ export interface IAdminItem {
   group: string;
   kindId: number | null;
   kind: string;
+  unitId: number | null;
+  unit: string;
   purchasePrice: number | null;
   salePrice: number | null;
   createdAt: string;
@@ -42,6 +44,7 @@ export interface IAdminFilters {
   typeId?: number | null;
   groupId?: number | null;
   kindId?: number | null;
+  единицаId?: number | null;
   датаС?: string;
   датаПо?: string;
   limit?: number;
@@ -90,6 +93,8 @@ interface IAdminItemApi {
   группа?: string | null;
   видId?: number | null;
   вид?: string | null;
+  базоваяЕдИзмId?: number | null;
+  едИзм?: string | null;
   ценаЗакупочная?: number | null;
   ценаПродажная?: number | null;
   датаСоздания: string;
@@ -139,6 +144,9 @@ export class NomenclatureAdminService {
     if (filters.kindId) {
       params = params.set('видId', filters.kindId);
     }
+    if (filters.единицаId) {
+      params = params.set('единицаId', filters.единицаId);
+    }
     if (filters.датаС) {
       params = params.set('датаС', filters.датаС);
     }
@@ -162,6 +170,8 @@ export class NomenclatureAdminService {
             group: r.группа ?? '',
             kindId: r.видId ?? null,
             kind: r.вид ?? '',
+            unitId: r.базоваяЕдИзмId ?? null,
+            unit: r.едИзм ?? '',
             purchasePrice: r.ценаЗакупочная ?? null,
             salePrice: r.ценаПродажная ?? null,
             createdAt: r.датаСоздания,

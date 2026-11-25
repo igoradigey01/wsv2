@@ -53,6 +53,16 @@
     </label>
 
     <label>
+      Базовая ед. изм.
+      <select [value]="unitId() ?? ''" (change)="onFilter('unit', $event)">
+        <option value="">— все —</option>
+        @for (unit of refs()?.units ?? []; track unit.id) {
+          <option [value]="unit.id">{{ unit.name }}</option>
+        }
+      </select>
+    </label>
+
+    <label>
       Дата с
       <input type="date" [value]="dateFrom()" (change)="onDate('from', $event)" />
     </label>

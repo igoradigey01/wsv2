@@ -42,6 +42,7 @@ export class AdminItemCardComponent implements OnInit, OnDestroy {
   readonly typeId = signal<number | null>(null);
   readonly groupId = signal<number | null>(null);
   readonly kindId = signal<number | null>(null);
+  readonly unitId = signal<number | null>(null);
   readonly dateFrom = signal('');
   readonly dateTo = signal('');
 
@@ -80,6 +81,7 @@ export class AdminItemCardComponent implements OnInit, OnDestroy {
         typeId: this.typeId(),
         groupId: this.groupId(),
         kindId: this.kindId(),
+        единицаId: this.unitId(),
         датаС: this.dateFrom() || undefined,
         датаПо: this.dateTo() || undefined,
       })
@@ -109,7 +111,7 @@ export class AdminItemCardComponent implements OnInit, OnDestroy {
   }
 
   onFilter(
-    field: 'type' | 'group' | 'kind',
+    field: 'type' | 'group' | 'kind' | 'unit',
     event: Event,
   ): void {
     const raw = (event.target as HTMLSelectElement).value;
@@ -118,6 +120,7 @@ export class AdminItemCardComponent implements OnInit, OnDestroy {
     if (field === 'type') this.typeId.set(value);
     if (field === 'group') this.groupId.set(value);
     if (field === 'kind') this.kindId.set(value);
+    if (field === 'unit') this.unitId.set(value);
 
     if (this.searchTimer) {
       clearTimeout(this.searchTimer);
@@ -141,6 +144,7 @@ export class AdminItemCardComponent implements OnInit, OnDestroy {
     this.typeId.set(null);
     this.groupId.set(null);
     this.kindId.set(null);
+    this.unitId.set(null);
     this.dateFrom.set('');
     this.dateTo.set('');
 
