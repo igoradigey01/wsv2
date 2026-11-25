@@ -17,6 +17,8 @@ import type {
   IReference,
 } from './nomenclature.service';
 import { resolveUnitId } from './unit-matcher';
+import { HelpIconComponent } from '../shared/help-icon.component';
+import type { IHelpRow } from '../shared/help-icon.component';
 
 const EMPTY_REFERENCES: INomenclatureReferences = {
   groups: [],
@@ -25,14 +27,36 @@ const EMPTY_REFERENCES: INomenclatureReferences = {
   units: [],
 };
 
+const REFERENCE_HELP: IHelpRow[] = [
+  {
+    label: 'Тип',
+    description: 'Системная логика учёта: Товар / Услуга / Работа / Набор / Тара.',
+  },
+  {
+    label: 'Вид номенклатуры',
+    description: 'Бизнес-категория и набор свойств (характеристик).',
+  },
+  {
+    label: 'Группа',
+    description: 'Папка каталога для навигации и отчётов.',
+  },
+  {
+    label: 'Базовая ед. изм.',
+    description: 'Единица измерения позиции.',
+  },
+];
+
 @Component({
   selector: 'app-quick-create-item',
+  imports: [HelpIconComponent],
   templateUrl: './quick-create-item.component.html',
   styleUrl: './quick-create-item.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuickCreateItemComponent implements OnInit {
   private readonly nomenclatureService = inject(NomenclatureService);
+
+  readonly referenceHelp = REFERENCE_HELP;
 
   readonly initialName = input('');
   readonly initialArticle = input('');
