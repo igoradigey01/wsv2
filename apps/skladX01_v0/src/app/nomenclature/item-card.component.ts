@@ -23,6 +23,7 @@ export interface INomenclatureCard {
   name: string;
   shortName: string;
   groupId: number | null;
+  kindId: number | null;
   typeId: number | null;
   unitId: number | null;
   country: string;
@@ -43,15 +44,32 @@ interface IReference {
 }
 
 const MOCK_GROUPS: IReference[] = [
-  { id: 1, name: 'Стройматериалы' },
-  { id: 2, name: 'Инструменты' },
-  { id: 3, name: 'Расходные материалы' },
+  { id: 1, name: 'Материалы' },
+  { id: 2, name: 'Готовая продукция' },
+  { id: 3, name: 'Услуги' },
 ];
 
 const MOCK_TYPES: IReference[] = [
   { id: 1, name: 'Товар' },
   { id: 2, name: 'Услуга' },
-  { id: 3, name: 'Материал' },
+  { id: 3, name: 'Работа' },
+  { id: 4, name: 'Набор (комплект)' },
+  { id: 5, name: 'Тара' },
+];
+
+const MOCK_KINDS: IReference[] = [
+  { id: 1, name: 'Плитные материалы' },
+  { id: 2, name: 'Кромочные материалы' },
+  { id: 3, name: 'Обивочные материалы' },
+  { id: 4, name: 'Фурнитура' },
+  { id: 5, name: 'Крепёж' },
+  { id: 6, name: 'Наполнители' },
+  { id: 7, name: 'Клеи и ЛКМ' },
+  { id: 8, name: 'Стёкла и зеркала' },
+  { id: 9, name: 'Упаковка' },
+  { id: 10, name: 'Готовая продукция' },
+  { id: 11, name: 'Услуги' },
+  { id: 12, name: 'Прочее' },
 ];
 
 const MOCK_UNITS: IReference[] = [
@@ -77,7 +95,8 @@ const MOCK_CARD: INomenclatureCard = {
   name: 'Цемент М500',
   shortName: 'Цемент',
   groupId: 1,
-  typeId: 3,
+  kindId: 1,
+  typeId: 1,
   unitId: 2,
   country: 'Россия',
   photoUrl: '',
@@ -104,6 +123,7 @@ export class ItemCardComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly groups = MOCK_GROUPS;
+  readonly kinds = MOCK_KINDS;
   readonly types = MOCK_TYPES;
   readonly units = MOCK_UNITS;
   readonly characteristics = MOCK_CHARACTERISTICS;
@@ -159,7 +179,7 @@ export class ItemCardComponent implements OnInit {
   }
 
   setSelect(
-    field: 'groupId' | 'typeId' | 'unitId',
+    field: 'groupId' | 'kindId' | 'typeId' | 'unitId',
     event: Event,
   ): void {
     const raw = (event.target as HTMLSelectElement).value;
@@ -240,6 +260,7 @@ export class ItemCardComponent implements OnInit {
       name: item.name,
       shortName: '',
       groupId: item.groupId,
+      kindId: item.kindId,
       typeId: item.typeId,
       unitId: null,
       country: '',

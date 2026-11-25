@@ -56,16 +56,8 @@
             />
           </label>
 
-          <div class="fields__heading span-2">
-            <span>Справочники номенклатуры</span>
-            <app-help-icon
-              title="Справочники номенклатуры"
-              [rows]="referenceHelp"
-            ></app-help-icon>
-          </div>
-
           <label>
-            <span>Группа</span>
+            <span>Группа<app-help-icon title="Группа" [rows]="groupHelp"></app-help-icon></span>
             <select [value]="groupId() ?? ''" (change)="setSelect('groupId', $event)">
               <option value="">— не выбрана —</option>
               @for (group of references().groups; track group.id) {
@@ -75,7 +67,7 @@
           </label>
 
           <label>
-            <span>Вид номенклатуры</span>
+            <span>Вид номенклатуры<app-help-icon title="Вид номенклатуры" [rows]="kindHelp"></app-help-icon></span>
             <select [value]="kindId() ?? ''" (change)="setKind($event)">
               <option value="">— не выбран —</option>
               @for (kind of references().kinds; track kind.id) {
@@ -85,7 +77,7 @@
           </label>
 
           <label>
-            <span>Тип</span>
+            <span>Тип<app-help-icon title="Тип" [rows]="typeHelp"></app-help-icon></span>
             <select [value]="typeId()" (change)="setSelect('typeId', $event)">
               @for (type of references().types; track type.id) {
                 <option [value]="type.id">{{ type.name }}</option>
