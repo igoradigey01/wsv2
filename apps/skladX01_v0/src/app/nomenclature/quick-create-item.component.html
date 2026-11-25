@@ -56,6 +56,14 @@
             />
           </label>
 
+          <div class="fields__heading span-2">
+            <span>Справочники номенклатуры</span>
+            <app-help-icon
+              title="Справочники номенклатуры"
+              [rows]="referenceHelp"
+            ></app-help-icon>
+          </div>
+
           <label>
             <span>Группа</span>
             <select [value]="groupId() ?? ''" (change)="setSelect('groupId', $event)">
