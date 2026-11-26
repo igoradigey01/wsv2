@@ -39,15 +39,7 @@ export const appRoutes: Route[] = [
         (m) => m.ReceiptPageComponent,
       ),
     data: { title: 'Приход товара' },
-  },
-  {
-    path: 'nomenclature/quick-add',
-    loadComponent: () =>
-      import('./nomenclature/nomenclature-quick-add.component').then(
-        (m) => m.NomenclatureQuickAddComponent,
-      ),
-    data: { title: 'Быстрый ввод позиции' },
-  },
+  },  
   {
     path: 'nomenclature/card',
     loadComponent: () =>
@@ -82,7 +74,7 @@ export const appRoutes: Route[] = [
       import('./nomenclature/admin-item-card.component').then(
         (m) => m.AdminItemCardComponent,
       ),
-    data: { title: 'Карточка товара' },
+    data: { title: 'Номенклатура' },
   },
   {
     path: 'admin/types',

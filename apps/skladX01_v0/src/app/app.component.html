@@ -1,11 +1,11 @@
 <nav class="nav">
   <a routerLink="/clients">Клиенты</a>
   <a routerLink="/suppliers">Поставщики</a>
-  <a routerLink="/nomenclature/quick-add">Быстрый ввод</a>
+  
   <details class="nav__menu" #adminMenu>
     <summary>Админ</summary>
     <div class="nav__submenu">
-      <a routerLink="/admin/card" (click)="adminMenu.open = false">Карточка товара</a>
+      <a routerLink="/admin/card" (click)="adminMenu.open = false">Номенклатура</a>
       <a routerLink="/admin/types" (click)="adminMenu.open = false">Тип</a>
       <a routerLink="/admin/groups" (click)="adminMenu.open = false">Группа</a>
       <a routerLink="/admin/kinds" (click)="adminMenu.open = false">Вид номенклатуры</a>

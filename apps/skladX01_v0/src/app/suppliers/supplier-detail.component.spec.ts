@@ -13,6 +13,10 @@ import {
 import { of } from 'rxjs';
 
 import { SupplierDetailComponent } from './supplier-detail.component';
+import type {
+  ISupplierDealApi,
+  ISupplierSummaryApi,
+} from './supplier.models';
 
 const SUPPLIER = {
   id: 2,
@@ -101,8 +105,8 @@ describe('SupplierDetailComponent', () => {
   });
 
   function flushSupplier(
-    summary: unknown = SUMMARY,
-    deals: unknown = DEALS,
+    summary: ISupplierSummaryApi = SUMMARY,
+    deals: ISupplierDealApi[] = DEALS,
   ): void {
     httpMock.expectOne('/api/suppliers/2').flush(SUPPLIER);
     httpMock.expectOne('/api/suppliers/2/summary').flush(summary);

@@ -8,17 +8,17 @@
 }
 
 .admin-card__error {
-  padding: .5rem .75rem;
+  padding: 0.5rem 0.75rem;
   background: #fde8e8;
   color: #9b1c1c;
-  border-radius: .35rem;
+  border-radius: 0.35rem;
 }
 
 .admin-card__notice {
-  padding: .5rem .75rem;
+  padding: 0.5rem 0.75rem;
   background: #e6f4ea;
   color: #1e6b34;
-  border-radius: .35rem;
+  border-radius: 0.35rem;
 }
 
 .admin-card__state {
@@ -29,15 +29,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: .6rem;
+  gap: 0.6rem;
   margin-bottom: 1rem;
 }
 
 .admin-card__filters label {
   display: flex;
   flex-direction: column;
-  font-size: .85rem;
-  gap: .15rem;
+  font-size: 0.85rem;
+  gap: 0.15rem;
 }
 
 .admin-card__filters > input {
@@ -51,7 +51,7 @@
 
 .admin-card__grid th,
 .admin-card__grid td {
-  padding: .4rem .55rem;
+  padding: 0.4rem 0.55rem;
   border-bottom: 1px solid #e4e7eb;
   text-align: left;
 }
@@ -78,13 +78,13 @@
 .admin-card__action {
   display: inline-flex;
   align-items: center;
-  gap: .25rem;
-  padding: .2rem .45rem;
+  gap: 0.25rem;
+  padding: 0.2rem 0.45rem;
   border: 1px solid #cfd6df;
-  border-radius: .3rem;
+  border-radius: 0.3rem;
   background: #fff;
   color: #2b3440;
-  font-size: .8rem;
+  font-size: 0.8rem;
   cursor: pointer;
 
   svg {
@@ -104,5 +104,16 @@
   &--danger:hover {
     border-color: #e0a3a3;
     background: #fdf3f3;
+  }
+  .filter-field {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .filter-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
 }
