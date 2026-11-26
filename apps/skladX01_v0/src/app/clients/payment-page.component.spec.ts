@@ -30,7 +30,7 @@ describe('PaymentPageComponent', () => {
   let router: Router;
   let toast: ToastService;
 
-  function setup(dealId: string | null): void {
+  function setup(dealId: string | null, mode?: string): void {
     TestBed.configureTestingModule({
       imports: [PaymentPageComponent],
       providers: [
@@ -42,7 +42,10 @@ describe('PaymentPageComponent', () => {
           useValue: {
             snapshot: {
               paramMap: convertToParamMap({ id: '7' }),
-              queryParamMap: convertToParamMap(dealId ? { dealId } : {}),
+              queryParamMap: convertToParamMap({
+                ...(dealId ? { dealId } : {}),
+                ...(mode ? { mode } : {}),
+              }),
             },
           },
         },
@@ -153,6 +156,7 @@ describe('PaymentPageComponent', () => {
       способОплаты: 2,
       номерДокумента: 'ПКО-15',
       комментарий: 'Оплата по счёту',
+      возврат: false,
     });
 
     request.flush({
@@ -200,5 +204,29 @@ describe('PaymentPageComponent', () => {
 
     expect(navigate).toHaveBeenCalledWith(['/clients', 7]);
     httpMock.expectNone('/api/clients/marks/d1/payments');
+  });
+
+  it('в режиме возврата шлёт возврат=true и подписывает кнопку', () => {
+    setup('d1', 'return');
+    flushClientAndDeals();
+
+    const component = fixture.componentInstance;
+    component.setAmount({ target: { value: '3000' } } as unknown as Event);
+    fixture.detectChanges();
+
+    expect(component.returnMode()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Возврат денег');
+
+    buttonByText('Вернуть деньги').click();
+
+    const request = httpMock.expectOne('/api/clients/marks/d1/payments');
+    expect(request.request.body).toEqual({
+      дата: component.date(),
+      сумма: 3000,
+      способОплаты: 1,
+      номерДокумента: null,
+      комментарий: null,
+      возврат: true,
+    });
   });
 });

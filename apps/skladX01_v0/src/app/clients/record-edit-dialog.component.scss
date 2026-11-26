@@ -102,6 +102,23 @@
   border-top: 1px solid var(--c-border);
 }
 
+.dialog__danger {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: auto;
+}
+
+.dialog__confirm {
+  color: var(--c-danger);
+  font-size: 0.875rem;
+}
+
+.dialog__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .rows,
 .history {
   width: 100%;
@@ -236,6 +253,11 @@
   border: 1px solid var(--c-primary);
   background: var(--c-surface);
   color: var(--c-primary);
+}
+
+.action--danger {
+  background: var(--c-danger);
+  color: var(--c-surface);
 }
 
 @media (max-width: 767.98px) {

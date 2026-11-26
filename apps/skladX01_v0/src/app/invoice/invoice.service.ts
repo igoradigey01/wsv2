@@ -42,6 +42,8 @@ export interface ICreateInvoiceRow {
 export interface ICreateInvoiceRequest {
   дата: string | null;
   комментарий: string | null;
+  /** true — накладная возврата: строки пишутся с отрицательными Quantity/Sum. */
+  возврат: boolean;
   строки: ICreateInvoiceRow[];
 }
 

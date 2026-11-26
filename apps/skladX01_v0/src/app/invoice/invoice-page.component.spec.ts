@@ -30,7 +30,7 @@ describe('InvoicePageComponent', () => {
   let router: Router;
   let toast: ToastService;
 
-  function setup(dealId: string | null): void {
+  function setup(dealId: string | null, mode?: string): void {
     TestBed.configureTestingModule({
       imports: [InvoicePageComponent],
       providers: [
@@ -42,7 +42,10 @@ describe('InvoicePageComponent', () => {
           useValue: {
             snapshot: {
               paramMap: convertToParamMap({ id: '7' }),
-              queryParamMap: convertToParamMap(dealId ? { dealId } : {}),
+              queryParamMap: convertToParamMap({
+                ...(dealId ? { dealId } : {}),
+                ...(mode ? { mode } : {}),
+              }),
             },
           },
         },
@@ -563,6 +566,7 @@ describe('InvoicePageComponent', () => {
     expect(request.request.body).toEqual({
       дата: component.date(),
       комментарий: 'Отгрузка',
+      возврат: false,
       строки: [{ номенклатураId: 139, количество: 2, цена: 350.5 }],
     });
 
@@ -636,5 +640,41 @@ describe('InvoicePageComponent', () => {
     flushClientAndDeals();
 
     expect(saveButton().disabled).toBe(true);
+  });
+
+  it('в режиме возврата шлёт возврат=true и подписывает кнопку', () => {
+    setup('d1', 'return');
+    flushClientAndDeals();
+
+    const component = fixture.componentInstance;
+    component.rows.set([
+      {
+        ...component.rows()[0],
+        productId: 139,
+        name: 'Шайба Цинк_10',
+        qty: 2,
+        price: 3900,
+      },
+    ]);
+    fixture.detectChanges();
+
+    expect(component.returnMode()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Возврат товара');
+
+    const returnButton = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        'button.action',
+      ) as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.trim() === 'Оформить возврат');
+
+    returnButton?.click();
+
+    const request = httpMock.expectOne('/api/clients/marks/d1/products');
+    expect(request.request.body).toEqual({
+      дата: component.date(),
+      комментарий: null,
+      возврат: true,
+      строки: [{ номенклатураId: 139, количество: 2, цена: 3900 }],
+    });
   });
 });

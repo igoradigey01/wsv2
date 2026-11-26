@@ -85,7 +85,6 @@
                   <td class="num" data-label="Кол-во">
                     <input
                       type="number"
-                      min="0.001"
                       step="0.001"
                       [value]="row.quantity"
                       (input)="setQuantity(row.id, $event)"
@@ -115,6 +114,10 @@
         }
 
         @if (saveError(); as message) {
+          <p class="state state--error">{{ message }}</p>
+        }
+
+        @if (deleteError(); as message) {
           <p class="state state--error">{{ message }}</p>
         }
       </div>
@@ -175,19 +178,54 @@
     }
 
     <footer class="dialog__foot">
-      <button type="button" class="action action--ghost" (click)="close()">
-        Закрыть
-      </button>
-      @if (tab() === 'data') {
-        <button
-          type="button"
-          class="action"
-          [disabled]="saving() || (kind() === 'payment' ? paymentInvalid() : invalid())"
-          (click)="save()"
-        >
-          {{ saving() ? 'Сохраняем…' : 'Сохранить' }}
-        </button>
+      @if (tab() === 'data' && canDelete()) {
+        <div class="dialog__danger">
+          @if (confirmingDelete()) {
+            <span class="dialog__confirm">Удалить документ?</span>
+            <button
+              type="button"
+              class="action action--danger"
+              [disabled]="deleting()"
+              (click)="confirmDelete()"
+            >
+              {{ deleting() ? 'Удаляем…' : 'Да, удалить' }}
+            </button>
+            <button
+              type="button"
+              class="action action--ghost"
+              [disabled]="deleting()"
+              (click)="cancelDelete()"
+            >
+              Отмена
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="action action--danger"
+              [disabled]="saving()"
+              (click)="askDelete()"
+            >
+              Удалить
+            </button>
+          }
+        </div>
       }
+
+      <div class="dialog__actions">
+        <button type="button" class="action action--ghost" (click)="close()">
+          Закрыть
+        </button>
+        @if (tab() === 'data') {
+          <button
+            type="button"
+            class="action"
+            [disabled]="saving() || (kind() === 'payment' ? paymentInvalid() : invalid())"
+            (click)="save()"
+          >
+            {{ saving() ? 'Сохраняем…' : 'Сохранить' }}
+          </button>
+        }
+      </div>
     </footer>
   </div>
 </div>

@@ -6,7 +6,10 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { RecordEditDialogComponent } from './record-edit-dialog.component';
-import type { IRecordSaved } from './record-edit-dialog.component';
+import type {
+  IRecordDeleted,
+  IRecordSaved,
+} from './record-edit-dialog.component';
 import { ToastService } from '../shared/toast.service';
 
 describe('RecordEditDialogComponent', () => {
@@ -191,6 +194,106 @@ describe('RecordEditDialogComponent', () => {
       method: 'PUT',
       url: '/api/clients/marks/d1/products/10',
     });
+  });
+
+  it('разрешает отрицательное количество для строки возврата', () => {
+    const fixture = setup('product');
+
+    httpMock.expectOne('/api/clients/marks/d1/products/10/rows').flush([
+      {
+        id: 1,
+        номенклатураId: 5,
+        номенклатура: 'Болт М12',
+        количество: 2,
+        цена: 100,
+        сумма: 200,
+      },
+    ]);
+    httpMock.expectOne('/api/audit/invoice/10?limit=50').flush([]);
+    fixture.detectChanges();
+
+    fixture.componentInstance.setQuantity(1, {
+      target: { value: '-2' },
+    } as unknown as Event);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.invalid()).toBe(false);
+  });
+
+  it('удаляет накладную после подтверждения', () => {
+    const fixture = setup('product');
+    const deleted: IRecordDeleted[] = [];
+    const closed: boolean[] = [];
+    fixture.componentInstance.deleted.subscribe((value) => deleted.push(value));
+    fixture.componentInstance.closed.subscribe(() => closed.push(true));
+
+    httpMock.expectOne('/api/clients/marks/d1/products/10/rows').flush([
+      {
+        id: 1,
+        номенклатураId: 5,
+        номенклатура: 'Болт М12',
+        количество: 2,
+        цена: 100,
+        сумма: 200,
+      },
+    ]);
+    httpMock.expectOne('/api/audit/invoice/10?limit=50').flush([]);
+    fixture.detectChanges();
+
+    fixture.componentInstance.askDelete();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Удалить документ?');
+
+    fixture.componentInstance.confirmDelete();
+
+    const request = httpMock.expectOne({
+      method: 'DELETE',
+      url: '/api/clients/marks/d1/products/10',
+    });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+
+    expect(deleted).toEqual([{ kind: 'product', id: 10 }]);
+    expect(closed).toHaveLength(1);
+    expect(TestBed.inject(ToastService).toast()?.message).toBe(
+      'Накладная удалена.',
+    );
+  });
+
+  it('удаляет платёж и сообщает об ошибке сервера', () => {
+    const fixture = setup('payment', 1000);
+    const deleted: IRecordDeleted[] = [];
+    fixture.componentInstance.deleted.subscribe((value) => deleted.push(value));
+
+    httpMock.expectOne('/api/audit/payment/20?limit=50').flush([]);
+    fixture.detectChanges();
+
+    fixture.componentInstance.askDelete();
+    fixture.componentInstance.confirmDelete();
+
+    httpMock
+      .expectOne({ method: 'DELETE', url: '/api/clients/marks/d1/payments/20' })
+      .flush('', { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(deleted).toHaveLength(0);
+    expect(fixture.nativeElement.textContent).toContain(
+      'Не удалось удалить документ',
+    );
+  });
+
+  it('не показывает удаление для документов поставщика', () => {
+    const fixture = setupSupplier('product');
+
+    httpMock
+      .expectOne('/api/suppliers/deals/d1/receipts/r1/rows')
+      .flush([]);
+    httpMock.expectOne('/api/audit/supplier-invoice/294?limit=50').flush([]);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.canDelete()).toBe(false);
+    expect(fixture.nativeElement.textContent).not.toContain('Удалить');
   });
 
   it('сохраняет сумму платежа и обновляет историю', () => {

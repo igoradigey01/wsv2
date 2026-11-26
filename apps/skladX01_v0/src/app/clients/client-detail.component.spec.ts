@@ -526,4 +526,83 @@ describe('ClientDetailComponent', () => {
     expect(fixture.componentInstance.paymentsTotal()).toBe(450);
     expect(fixture.componentInstance.summary()?.debt).toBe(-350);
   });
+
+  it('показывает возвраты со знаком минус и вторичные кнопки', () => {
+    setup('7');
+
+    httpMock.expectOne('/api/clients/7').flush({
+      id: 7,
+      псевдоним: 'Тестовый клиент',
+      фио: 'Иванов',
+      телефон: '123',
+      город: 'Туапсе',
+      пределКредита: 1000,
+      активен: true,
+    });
+    httpMock.expectOne('/api/clients/7/summary').flush({});
+    httpMock
+      .expectOne('/api/clients/7/marks')
+      .flush([{ id: 'd1', номер: 'R-000001', долг: 0 }]);
+    httpMock.expectOne('/api/clients/marks/d1/products').flush([
+      {
+        id: 10,
+        номер: 'О-1',
+        дата: '2026-11-01T00:00:00',
+        сумма: 10000,
+        сделкаId: 'd1',
+      },
+      {
+        id: 11,
+        номер: 'В-1',
+        дата: '2026-11-02T00:00:00',
+        сумма: -2000,
+        сделкаId: 'd1',
+      },
+    ]);
+    httpMock.expectOne('/api/clients/marks/d1/payments').flush([
+      {
+        id: 20,
+        дата: '2026-11-01T00:00:00',
+        сумма: 1000,
+        сделкаId: 'd1',
+        операцияТип: 1,
+      },
+      {
+        id: 21,
+        дата: '2026-11-02T00:00:00',
+        сумма: 300,
+        сделкаId: 'd1',
+        операцияТип: 2,
+      },
+    ]);
+
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+
+    expect(component.productsTotal()).toBe(8000);
+    expect(component.paymentsTotal()).toBe(700);
+    expect(component.signedPaymentAmount(component.payments()[1])).toBe(-300);
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Оформить возврат');
+    expect(text).toContain('Вернуть деньги');
+
+    const negative = fixture.nativeElement.querySelectorAll('td.num--negative');
+    expect(negative.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('после удаления убирает строку из списка', () => {
+    setup('7');
+    flushBase();
+
+    fixture.componentInstance.applyDeleted({ kind: 'payment', id: 20 });
+
+    httpMock.expectOne('/api/clients/7/summary').flush({});
+    httpMock.expectOne('/api/clients/7/marks').flush([]);
+
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.payments()).toHaveLength(0);
+  });
 });

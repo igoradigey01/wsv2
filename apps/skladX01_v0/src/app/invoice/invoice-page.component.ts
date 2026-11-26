@@ -90,6 +90,9 @@ export class InvoicePageComponent implements OnInit {
   readonly comment = signal('');
   readonly voiceText = signal('');
 
+  /** true — форма оформляет возврат товара (строки уйдут с минусом). */
+  readonly returnMode = signal(false);
+
   readonly parsing = signal(false);
   readonly parseError = signal<string | null>(null);
 
@@ -119,6 +122,9 @@ export class InvoicePageComponent implements OnInit {
     const rawId = this.route.snapshot.paramMap.get('id');
     const clientId = Number(rawId);
     const dealId = this.route.snapshot.queryParamMap.get('dealId');
+    const mode = this.route.snapshot.queryParamMap.get('mode');
+
+    this.returnMode.set(mode === 'return');
 
     if (!Number.isFinite(clientId)) {
       this.loading.set(false);
@@ -291,6 +297,7 @@ export class InvoicePageComponent implements OnInit {
       .createInvoice(deal.id, {
         дата: this.date(),
         комментарий: this.comment().trim() || null,
+        возврат: this.returnMode(),
         строки,
       })
       .pipe(
@@ -299,7 +306,9 @@ export class InvoicePageComponent implements OnInit {
       )
       .subscribe({
         next: () => {
-          this.toast.show('Накладная сохранена.');
+          this.toast.show(
+            this.returnMode() ? 'Возврат оформлен.' : 'Накладная сохранена.',
+          );
           void this.router.navigate(['/clients', this.clientId()]);
         },
         error: (error: unknown) => {

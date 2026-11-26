@@ -156,6 +156,7 @@ describe('ClientService', () => {
         paymentMethod: 1,
         documentNumber: null,
         comment: null,
+        operationType: 1,
         edited: false,
       },
     ]);
@@ -261,6 +262,7 @@ describe('ClientService', () => {
       paymentMethod: 1,
       documentNumber: null,
       comment: null,
+      operationType: 1,
       edited: false,
     });
   });
@@ -275,6 +277,7 @@ describe('ClientService', () => {
         способОплаты: 2,
         номерДокумента: 'ПКО-1',
         комментарий: 'Оплата по счёту',
+        возврат: false,
       })
       .subscribe((value) => (payment = value));
 
@@ -286,6 +289,7 @@ describe('ClientService', () => {
       способОплаты: 2,
       номерДокумента: 'ПКО-1',
       комментарий: 'Оплата по счёту',
+      возврат: false,
     });
 
     request.flush({
@@ -306,6 +310,7 @@ describe('ClientService', () => {
       paymentMethod: 2,
       documentNumber: 'ПКО-1',
       comment: 'Оплата по счёту',
+      operationType: 1,
       edited: false,
     });
   });

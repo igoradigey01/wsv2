@@ -49,6 +49,8 @@ export interface IPaymentApi {
   способОплаты?: number;
   номерДокумента?: string | null;
   комментарий?: string | null;
+  /** 1 — оплата получена, 2 — оплата выдана (возврат), 4 — аванс. */
+  операцияТип?: number;
   изменялась?: boolean;
 }
 
@@ -97,6 +99,8 @@ export interface IPayment {
   paymentMethod: number;
   documentNumber: string | null;
   comment: string | null;
+  /** 1 — оплата получена, 2 — оплата выдана (возврат), 4 — аванс. */
+  operationType: number;
   /** Документ правился — строка подсвечивается лёгким фоном. */
   edited: boolean;
 }

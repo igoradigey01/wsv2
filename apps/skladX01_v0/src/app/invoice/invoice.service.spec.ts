@@ -97,6 +97,7 @@ describe('InvoiceService', () => {
       .createInvoice('d1', {
         дата: '2026-11-19',
         комментарий: null,
+        возврат: false,
         строки: [{ номенклатураId: 139, количество: 2, цена: 350.5 }],
       })
       .subscribe((value) => (created = value));
@@ -107,6 +108,7 @@ describe('InvoiceService', () => {
     expect(request.request.body).toEqual({
       дата: '2026-11-19',
       комментарий: null,
+      возврат: false,
       строки: [{ номенклатураId: 139, количество: 2, цена: 350.5 }],
     });
 
