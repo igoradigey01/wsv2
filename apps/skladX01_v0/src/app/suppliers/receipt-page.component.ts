@@ -98,6 +98,9 @@ export class ReceiptPageComponent implements OnInit {
   readonly saving = signal(false);
   readonly saveError = signal<string | null>(null);
 
+  /** true — форма оформляет возврат товара поставщику (строки уйдут с минусом). */
+  readonly returnMode = signal(false);
+
   readonly rows = signal<IReceiptRow[]>([this.createRow(1)]);
   private readonly lastRowId = signal(1);
 
@@ -135,6 +138,9 @@ export class ReceiptPageComponent implements OnInit {
 
     this.supplierId.set(supplierId);
     this.dealId.set(this.route.snapshot.queryParamMap.get('dealId'));
+    this.returnMode.set(
+      this.route.snapshot.queryParamMap.get('mode') === 'return',
+    );
 
     forkJoin({
       supplier: this.supplierService.getSupplier(supplierId),
@@ -235,6 +241,7 @@ export class ReceiptPageComponent implements OnInit {
         дата: this.date() || null,
         комментарий: this.comment().trim() || null,
         строки,
+        возврат: this.returnMode(),
       })
       .pipe(
         finalize(() => this.saving.set(false)),
@@ -242,7 +249,9 @@ export class ReceiptPageComponent implements OnInit {
       )
       .subscribe({
         next: () => {
-          this.toast.show('Приход сохранён.');
+          this.toast.show(
+            this.returnMode() ? 'Возврат оформлен.' : 'Приход сохранён.',
+          );
           void this.router.navigate(['/suppliers', this.supplierId()]);
         },
         error: (error: unknown) => {
@@ -666,7 +675,9 @@ export class ReceiptPageComponent implements OnInit {
         return 'Файл слишком большой: фото до 15 МБ.';
       case 502:
       case 504:
-        return 'Модель не ответила. Проверьте Ollama на ks34.';
+        return 'Модель не ответила. Проверьте настройки локальной модели или повторите позже.';
+      case 503:
+        return 'Распознавание отключено в настройках (Ollama:Enabled=false). Данные можно ввести вручную.';
       default:
         return 'Не удалось распознать накладную. Проверьте, что SkladApi запущен на http://localhost:5240.';
     }

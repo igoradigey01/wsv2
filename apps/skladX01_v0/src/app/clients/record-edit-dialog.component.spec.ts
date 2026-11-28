@@ -283,8 +283,12 @@ describe('RecordEditDialogComponent', () => {
     );
   });
 
-  it('не показывает удаление для документов поставщика', () => {
+  it('удаляет приход поставщика по Guid', () => {
     const fixture = setupSupplier('product');
+    const deleted: IRecordDeleted[] = [];
+    const closed: boolean[] = [];
+    fixture.componentInstance.deleted.subscribe((value) => deleted.push(value));
+    fixture.componentInstance.closed.subscribe(() => closed.push(true));
 
     httpMock
       .expectOne('/api/suppliers/deals/d1/receipts/r1/rows')
@@ -292,8 +296,46 @@ describe('RecordEditDialogComponent', () => {
     httpMock.expectOne('/api/audit/supplier-invoice/294?limit=50').flush([]);
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.canDelete()).toBe(false);
-    expect(fixture.nativeElement.textContent).not.toContain('Удалить');
+    expect(fixture.componentInstance.canDelete()).toBe(true);
+
+    fixture.componentInstance.askDelete();
+    fixture.componentInstance.confirmDelete();
+
+    const request = httpMock.expectOne({
+      method: 'DELETE',
+      url: '/api/suppliers/deals/d1/receipts/r1',
+    });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+
+    expect(deleted).toEqual([{ kind: 'product', id: 'r1' }]);
+    expect(closed).toHaveLength(1);
+    expect(TestBed.inject(ToastService).toast()?.message).toBe('Приход удалён.');
+  });
+
+  it('удаляет выплату поставщику по числовому id', () => {
+    const fixture = setupSupplier('payment', 1000);
+    const deleted: IRecordDeleted[] = [];
+    fixture.componentInstance.deleted.subscribe((value) => deleted.push(value));
+
+    httpMock.expectOne('/api/audit/supplier-payment/20?limit=50').flush([]);
+    fixture.detectChanges();
+
+    fixture.componentInstance.askDelete();
+    fixture.componentInstance.confirmDelete();
+
+    httpMock
+      .expectOne({
+        method: 'DELETE',
+        url: '/api/suppliers/deals/d1/payments/20',
+      })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+
+    expect(deleted).toEqual([{ kind: 'payment', id: 20 }]);
+    expect(TestBed.inject(ToastService).toast()?.message).toBe(
+      'Выплата удалена.',
+    );
   });
 
   it('сохраняет сумму платежа и обновляет историю', () => {

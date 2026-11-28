@@ -9,8 +9,11 @@
       <a routerLink="/admin/types" (click)="adminMenu.open = false">Тип</a>
       <a routerLink="/admin/groups" (click)="adminMenu.open = false">Группа</a>
       <a routerLink="/admin/kinds" (click)="adminMenu.open = false">Вид номенклатуры</a>
+      <a routerLink="/admin/llm" (click)="adminMenu.open = false">LLM</a>
     </div>
   </details>
+
+  <app-llm-status-indicator />
 </nav>
 <router-outlet />
 <app-toast />

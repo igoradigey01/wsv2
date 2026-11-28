@@ -36,6 +36,19 @@ export interface ICreateReceiptRequest {
   дата: string | null;
   комментарий: string | null;
   строки: ICreateReceiptRow[];
+  /** true — возврат поставщику: строки пишутся с Type = 6 и минусом. */
+  возврат: boolean;
+}
+
+/** Тело POST: выплата поставщику или возврат денег от поставщика. */
+export interface ICreateSupplierPaymentRequest {
+  дата: string;
+  сумма: number;
+  способОплаты: number;
+  номерДокумента: string | null;
+  комментарий: string | null;
+  /** true — возврат от поставщика (OperationType = 1 на сервере). */
+  возврат: boolean;
 }
 
 /** Ответ POST: созданная приходная накладная (ПолученныйТоварDto). */
@@ -123,6 +136,10 @@ export function mapSupplierPayment(
     date: raw.дата,
     amount: raw.сумма,
     dealId: raw.сделкаId,
+    paymentMethod: raw.способОплаты ?? 1,
+    documentNumber: raw.номерДокумента ?? null,
+    comment: raw.комментарий ?? null,
+    operationType: raw.операцияТип ?? 2,
     edited: raw.изменялась ?? false,
   };
 }
@@ -229,6 +246,30 @@ export class SupplierService {
     return this.http.post<ICreatedReceiptApi>(
       `${API}/deals/${dealId}/receipts`,
       body,
+    );
+  }
+
+  /** Выплачивает деньги поставщику или принимает возврат от него. */
+  createPayment(
+    dealId: string,
+    body: ICreateSupplierPaymentRequest,
+  ): Observable<ISupplierPayment> {
+    return this.http
+      .post<ISupplierPaymentApi>(`${API}/deals/${dealId}/payments`, body)
+      .pipe(map(mapSupplierPayment));
+  }
+
+  /** Удаляет ошибочную приходную накладную (шапки нет — по UETR). */
+  deleteReceipt(dealId: string, receiptId: string): Observable<void> {
+    return this.http.delete<void>(
+      `${API}/deals/${dealId}/receipts/${receiptId}`,
+    );
+  }
+
+  /** Удаляет ошибочно введённую выплату поставщику. */
+  deletePayment(dealId: string, paymentId: number): Observable<void> {
+    return this.http.delete<void>(
+      `${API}/deals/${dealId}/payments/${paymentId}`,
     );
   }
 

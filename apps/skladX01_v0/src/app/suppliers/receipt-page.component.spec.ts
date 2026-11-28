@@ -626,6 +626,7 @@ describe('ReceiptPageComponent', () => {
       дата: component.date(),
       комментарий: null,
       строки: [{ номенклатураId: 49, количество: 2, цена: 500 }],
+      возврат: false,
     });
 
     request.flush({
@@ -640,5 +641,83 @@ describe('ReceiptPageComponent', () => {
 
     expect(show).toHaveBeenCalledWith('Приход сохранён.');
     expect(navigate).toHaveBeenCalledWith(['/suppliers', 1]);
+  });
+});
+
+describe('ReceiptPageComponent в режиме возврата', () => {
+  let fixture: ComponentFixture<ReceiptPageComponent>;
+  let httpMock: HttpTestingController;
+  let router: Router;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [ReceiptPageComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({ id: '1' }),
+              queryParamMap: convertToParamMap({
+                dealId: 'd-1',
+                mode: 'return',
+              }),
+            },
+          },
+        },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(ReceiptPageComponent);
+    httpMock = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/suppliers/1').flush(SUPPLIER);
+    httpMock.expectOne('/api/warehouses').flush(WAREHOUSES);
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+  });
+
+  it('подписывает страницу и отправляет возврат', () => {
+    const component = fixture.componentInstance;
+    const toast = TestBed.inject(ToastService);
+    const show = jest.spyOn(toast, 'show');
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    expect(component.returnMode()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Возврат поставщику');
+
+    component.rows.update((rows) =>
+      rows.map((row) => ({ ...row, productId: 49, qty: 2, price: 500 })),
+    );
+
+    component.save();
+
+    const request = httpMock.expectOne('/api/suppliers/deals/d-1/receipts');
+    expect(request.request.body).toEqual({
+      дата: component.date(),
+      комментарий: null,
+      строки: [{ номенклатураId: 49, количество: 2, цена: 500 }],
+      возврат: true,
+    });
+
+    request.flush({
+      id: 'r1',
+      номер: 'ВП-ABC123',
+      дата: '2026-11-22T00:00:00',
+      сумма: -1000,
+      сделкаId: 'd-1',
+      auditId: 0,
+      изменялась: false,
+    });
+
+    expect(show).toHaveBeenCalledWith('Возврат оформлен.');
   });
 });

@@ -52,14 +52,13 @@
         >
           Принять товар
         </a>
-        <button
-          type="button"
+        <a
           class="action action--ghost"
-          disabled
-          title="Выплаты поставщику пока доступны только для чтения"
+          [routerLink]="['/suppliers', s.id, 'payment', 'new']"
+          [queryParams]="dealQueryParams()"
         >
           Выплатить
-        </button>
+        </a>
       </div>
     </header>
 
@@ -173,6 +172,13 @@
             >
               Принять товар
             </a>
+            <a
+              class="action action--ghost"
+              [routerLink]="['/suppliers', s.id, 'receipt', 'new']"
+              [queryParams]="{ dealId: deal.id, mode: 'return' }"
+            >
+              Оформить возврат
+            </a>
             <span class="muted">двойной клик по строке — редактировать</span>
           </div>
 
@@ -220,7 +226,7 @@
                     >
                       <td>{{ product.number }}</td>
                       <td>{{ product.date | date: 'dd.MM.yyyy' }}</td>
-                      <td class="num">
+                      <td class="num" [class.num--negative]="product.amount < 0">
                         {{ product.amount | number: '1.2-2' }}
                       </td>
                     </tr>
@@ -232,7 +238,10 @@
             <p class="total">
               <span>всего: {{ filteredProducts().length }}</span>
               <span>
-                Итого: <strong>{{ productsTotal() | number: '1.2-2' }}</strong>
+                Итого:
+                <strong [class.num--negative]="productsTotal() < 0">
+                  {{ productsTotal() | number: '1.2-2' }}
+                </strong>
               </span>
             </p>
           }
@@ -252,6 +261,20 @@
           <p class="muted">Сделка №{{ deal.number }}</p>
 
           <div class="toolbar">
+            <a
+              class="action"
+              [routerLink]="['/suppliers', s.id, 'payment', 'new']"
+              [queryParams]="{ dealId: deal.id }"
+            >
+              Выплатить
+            </a>
+            <a
+              class="action action--ghost"
+              [routerLink]="['/suppliers', s.id, 'payment', 'new']"
+              [queryParams]="{ dealId: deal.id, mode: 'return' }"
+            >
+              Возврат от поставщика
+            </a>
             <span class="muted">двойной клик по строке — редактировать</span>
           </div>
 
@@ -279,7 +302,10 @@
                 <thead>
                   <tr>
                     <th>дата</th>
+                    <th>способ</th>
+                    <th>№ документа</th>
                     <th class="num">Сумма</th>
+                    <th>Комментарий</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -297,9 +323,15 @@
                       (keyup.space)="selectPayment(payment)"
                     >
                       <td>{{ payment.date | date: 'dd.MM.yyyy' }}</td>
-                      <td class="num">
-                        {{ payment.amount | number: '1.2-2' }}
+                      <td>{{ paymentMethodLabel(payment.paymentMethod) }}</td>
+                      <td>{{ payment.documentNumber || '—' }}</td>
+                      <td
+                        class="num"
+                        [class.num--negative]="payment.operationType === 1"
+                      >
+                        {{ signedPaymentAmount(payment) | number: '1.2-2' }}
                       </td>
+                      <td>{{ payment.comment || '—' }}</td>
                     </tr>
                   }
                 </tbody>
@@ -309,7 +341,10 @@
             <p class="total">
               <span>всего: {{ filteredPayments().length }}</span>
               <span>
-                Итого: <strong>{{ paymentsTotal() | number: '1.2-2' }}</strong>
+                Итого:
+                <strong [class.num--negative]="paymentsTotal() < 0">
+                  {{ paymentsTotal() | number: '1.2-2' }}
+                </strong>
               </span>
             </p>
           }
@@ -331,6 +366,7 @@
         [title]="edit.title"
         [amount]="edit.amount"
         (saved)="applySaved($event)"
+        (deleted)="applyDeleted($event)"
         (closed)="closeEditor()"
       />
     }

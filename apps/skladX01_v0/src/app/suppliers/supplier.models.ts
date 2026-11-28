@@ -64,6 +64,11 @@ export interface ISupplierPaymentApi {
   дата: string;
   сумма: number;
   сделкаId: string;
+  способОплаты?: number;
+  номерДокумента?: string | null;
+  комментарий?: string | null;
+  /** 1 — возврат от поставщика, 2 — выплата поставщику, 4 — аванс. */
+  операцияТип?: number;
   изменялась?: boolean;
 }
 
@@ -126,6 +131,12 @@ export interface ISupplierPayment {
   date: string;
   amount: number;
   dealId: string;
+  /** 1 — наличные, 2 — безналичный расчёт, 3 — банковская карта. */
+  paymentMethod: number;
+  documentNumber: string | null;
+  comment: string | null;
+  /** 1 — возврат от поставщика, 2 — выплата поставщику, 4 — аванс. */
+  operationType: number;
   /** Документ правился — строка подсвечивается лёгким фоном. */
   edited: boolean;
 }

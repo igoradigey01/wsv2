@@ -231,7 +231,7 @@ export class InvoicePageComponent implements OnInit {
         error: () => {
           this.parsing.set(false);
           this.parseError.set(
-            'Сервис распознавания недоступен. Проверьте Ollama на ks34 и SQL Server.',
+            'Сервис распознавания недоступен. Проверьте SQL Server и настройки локальной модели.',
           );
         },
       });
@@ -692,7 +692,9 @@ export class InvoicePageComponent implements OnInit {
         return 'Файл слишком большой: фото до 15 МБ.';
       case 502:
       case 504:
-        return 'Модель не ответила. Проверьте Ollama на ks34.';
+        return 'Модель не ответила. Проверьте настройки локальной модели или повторите позже.';
+      case 503:
+        return 'Распознавание отключено в настройках (Ollama:Enabled=false). Данные можно ввести вручную.';
       default:
         return 'Не удалось распознать накладную. Проверьте, что SkladApi запущен на http://localhost:5240.';
     }

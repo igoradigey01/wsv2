@@ -39,6 +39,14 @@ export const appRoutes: Route[] = [
         (m) => m.ReceiptPageComponent,
       ),
     data: { title: 'Приход товара' },
+  },
+  {
+    path: 'suppliers/:id/payment/new',
+    loadComponent: () =>
+      import('./suppliers/payment-page.component').then(
+        (m) => m.SupplierPaymentPageComponent,
+      ),
+    data: { title: 'Выплата поставщику' },
   },  
   {
     path: 'nomenclature/card',
@@ -99,6 +107,14 @@ export const appRoutes: Route[] = [
         (m) => m.ReferenceAdminComponent,
       ),
     data: { title: 'Вид номенклатуры', kind: 'kinds' },
+  },
+  {
+    path: 'admin/llm',
+    loadComponent: () =>
+      import('./admin/llm-settings.component').then(
+        (m) => m.LlmSettingsComponent,
+      ),
+    data: { title: 'LLM' },
   },
   { path: '**', redirectTo: 'clients' },
 ];

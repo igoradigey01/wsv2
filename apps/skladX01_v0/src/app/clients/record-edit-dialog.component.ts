@@ -146,8 +146,10 @@ export class RecordEditDialogComponent implements OnInit, AfterViewInit {
         )),
   );
 
-  /** Удаление доступно только для документов клиента (бэкенд поддерживает). */
-  readonly canDelete = computed(() => this.source() === 'client');
+  /** Удаление доступно и для документов клиента, и для документов поставщика. */
+  readonly canDelete = computed(
+    () => this.source() === 'client' || this.source() === 'supplier',
+  );
 
   readonly paymentInvalid = computed(() => {
     const value = this.paymentAmount();
@@ -246,25 +248,33 @@ export class RecordEditDialogComponent implements OnInit, AfterViewInit {
     }
 
     const kind = this.kind();
-    const id = Number(this.recordId());
+    const source = this.source();
+    const rawId = this.recordId();
 
     this.deleting.set(true);
     this.deleteError.set(null);
 
-    const request$: Observable<void> =
-      kind === 'payment'
-        ? this.clientService.deletePayment(this.dealId(), id)
-        : this.clientService.deleteInvoice(this.dealId(), id);
+    let request$: Observable<void>;
+
+    if (source === 'supplier') {
+      request$ =
+        kind === 'payment'
+          ? this.supplierService.deletePayment(this.dealId(), Number(rawId))
+          : this.supplierService.deleteReceipt(this.dealId(), String(rawId));
+    } else {
+      request$ =
+        kind === 'payment'
+          ? this.clientService.deletePayment(this.dealId(), Number(rawId))
+          : this.clientService.deleteInvoice(this.dealId(), Number(rawId));
+    }
 
     request$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.deleting.set(false);
-          this.toast.show(
-            kind === 'payment' ? 'Платёж удалён.' : 'Накладная удалена.',
-          );
-          this.deleted.emit({ kind, id: this.recordId() });
+          this.toast.show(this.deleteToast(source, kind));
+          this.deleted.emit({ kind, id: rawId });
           this.closed.emit();
         },
         error: () => {
@@ -274,6 +284,14 @@ export class RecordEditDialogComponent implements OnInit, AfterViewInit {
           );
         },
       });
+  }
+
+  private deleteToast(source: RecordSource, kind: EditableRecordKind): string {
+    if (source === 'supplier') {
+      return kind === 'payment' ? 'Выплата удалена.' : 'Приход удалён.';
+    }
+
+    return kind === 'payment' ? 'Платёж удалён.' : 'Накладная удалена.';
   }
 
   /** Клик по подложке закрывает окно, клик внутри — нет. */

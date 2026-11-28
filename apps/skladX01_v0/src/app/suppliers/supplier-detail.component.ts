@@ -20,6 +20,7 @@ import { formatDay } from '../shared/date-format';
 import { RecordEditDialogComponent } from '../clients/record-edit-dialog.component';
 import type {
   EditableRecordKind,
+  IRecordDeleted,
   IRecordSaved,
 } from '../clients/record-edit-dialog.component';
 import { SupplierService } from './supplier.service';
@@ -45,6 +46,11 @@ interface IEditingRecord {
   auditId: number | null;
   title: string;
   amount: number;
+}
+
+/** Query для ссылки «Выплатить»: без выбранной сделки параметр не передаётся. */
+interface ISupplierDealQuery {
+  dealId?: string;
 }
 
 function statusOf(error: unknown): number | null {
@@ -124,6 +130,13 @@ export class SupplierDetailComponent implements OnInit {
     this.deals().reduce((total, deal) => total + deal.debt, 0),
   );
 
+  /** Query для ссылки «Выплатить»: без сделки параметр не передаём. */
+  readonly dealQueryParams = computed<ISupplierDealQuery>(() => {
+    const dealId = this.selectedDealId();
+
+    return dealId ? { dealId } : {};
+  });
+
   readonly filteredProducts = computed(() => {
     const from = this.fromDate();
     if (!from) {
@@ -149,8 +162,31 @@ export class SupplierDetailComponent implements OnInit {
   );
 
   readonly paymentsTotal = computed(() =>
-    this.filteredPayments().reduce((total, payment) => total + payment.amount, 0),
+    this.filteredPayments().reduce(
+      (total, payment) => total + this.signedPaymentAmount(payment),
+      0,
+    ),
   );
+
+  /**
+   * Сумма выплаты со знаком: возврат от поставщика (OperationType = 1)
+   * показывается и учитывается в итоге как отрицательный.
+   */
+  signedPaymentAmount(payment: ISupplierPayment): number {
+    return payment.operationType === 1 ? -payment.amount : payment.amount;
+  }
+
+  /** Подпись способа оплаты: в БД лежит код 1–3. */
+  paymentMethodLabel(method: number): string {
+    switch (method) {
+      case 2:
+        return 'безнал';
+      case 3:
+        return 'карта';
+      default:
+        return 'наличные';
+    }
+  }
 
   private currentId: number | null = null;
   private supplierSub: Subscription | null = null;
@@ -248,6 +284,21 @@ export class SupplierDetailComponent implements OnInit {
             ? { ...payment, amount: saved.amount }
             : payment,
         ),
+      );
+    }
+
+    this.refreshTotals();
+  }
+
+  /** После удаления убираем строку из списка и перечитываем итоги. */
+  applyDeleted(deleted: IRecordDeleted): void {
+    if (deleted.kind === 'product') {
+      this.products.update((products) =>
+        products.filter((product) => String(product.id) !== String(deleted.id)),
+      );
+    } else {
+      this.payments.update((payments) =>
+        payments.filter((payment) => String(payment.id) !== String(deleted.id)),
       );
     }
 

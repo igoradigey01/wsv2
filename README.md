@@ -72,6 +72,73 @@
 2. UI `/admin/groups`: пока создаёт только корневую группу (без выбора родителя) —
    подкаталоги через API/SQL.
 
+## Приложение `skladX01_v0` (рабочий UI склада)
+
+Песочница v0 — основной фронтенд склада (проект Nx `skladX01_v0`, e2e —
+`skladX01_v0-e2e`). Только standalone-компоненты и control flow `@if`/`@for`,
+CommonModule не подключён.
+
+Экраны (`app.routes.ts`):
+
+| Маршрут | Экран |
+|---|---|
+| `/clients`, `/clients/:id` | клиенты и карточка |
+| `/clients/:id/invoice/new` | накладная клиента |
+| `/clients/:id/payment/new` | приём денег |
+| `/suppliers`, `/suppliers/:id` | поставщики и карточка |
+| `/suppliers/:id/receipt/new` | приход товара |
+| `/suppliers/:id/payment/new` | выплата поставщику |
+| `/nomenclature/card` | карточка товара |
+| `/admin/card`, `/admin/types`, `/admin/groups`, `/admin/kinds` | админка номенклатуры |
+| `/admin/llm` | настройки LLM |
+
+### Команды
+
+```bash
+cd /mnt/developer/wsv3
+npx nx run skladX01_v0:lint  --skip-nx-cache
+npx nx run skladX01_v0:build --skip-nx-cache
+npx nx run skladX01_v0:test  --skip-nx-cache
+npx nx run skladX01_v0:serve
+npx nx run skladX01_v0:serve:mobile   # https://<LAN-IP>:4200 (https нужен для микрофона)
+```
+
+Если порт занят: `fuser -k 4200/tcp`; API — `fuser -k 5240/tcp`.
+
+Dev-прокси: `/api` и `/hubs` → `http://localhost:5240`
+(`apps/skladX01_v0/proxy.conf.json`).
+
+### DTO → UI (важно)
+
+Шаблоны Angular не принимают кириллические идентификаторы
+(`{{ client.псевдоним }}` → `NG5002`), в TS кириллица допустима. Поэтому сырой
+DTO (`IClientApi`) маппится в модель с латинскими полями (`IClient`: `alias`,
+`fullName`, `phone`, `city`, `creditLimit`, `active`); в HTML — только латиница.
+
+## LLM в приложении `apps/skladX01_v0`
+
+Единый индикатор LLM в верхней панели (`shared/llm-status-indicator.component.ts`):
+🟢 «локальная», 🟡 «облако»/«интернет», 🔴 «офлайн», ⚪ «выкл».
+Опрашивает `GET /api/llm/status` раз в 15 секунд (пауза при скрытой вкладке),
+обновляется при фокусе окна и после сохранения настроек; клик ведёт на `/admin/llm`.
+
+Страница `Админ → LLM` (`/admin/llm`, `admin/llm-settings.component.*`):
+
+- включение/выключение локальной модели и облака;
+- адреса, модели, таймауты (валидация на сервере: 5–300 с, http/https);
+- API-ключ DeepSeek — поле маскировано, старый ключ не показывается, есть
+  кнопка «Очистить ключ»;
+- «Проверить связь» — принудительный опрос (`POST /api/llm/test`);
+- сохранение — `PUT /api/llm/settings`, ошибки показываются тостами.
+
+Страница содержит встроенную справку (попап «?» и блок «Справка» под формой).
+Ответы `503` от распознавания при выключенной модели показываются как
+«Распознавание отключено в настройках (Ollama:Enabled=false)».
+
+Запросы идут через dev-прокси `/api` → `http://localhost:5240`
+(`apps/skladX01_v0/proxy.conf.json`). Бэкенд-часть (эндпоинты, хранение
+`llm-settings.json`, приоритет конфигурации) — в `SkladApi/README.md`.
+
 ## LICENSE
  - MIT License
  
