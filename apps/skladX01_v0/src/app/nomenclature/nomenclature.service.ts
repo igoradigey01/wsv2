@@ -139,9 +139,40 @@ function mapCharacteristic(raw: ICharacteristicApi): ICharacteristic {
  *  • quickSearch — ввод с клавиатуры: SQL LIKE по Код/Артикул/Название, быстро;
  *  • candidates — распознанный текст/фото: вектор Ollama + Левенштейн.
  */
+export interface IEmbeddingsStatus {
+  enabled: boolean;
+  baseUrl: string;
+  model: string;
+  dimensions: number;
+  nodeAvailable: boolean;
+  total: number;
+  withVector: number;
+  stale: number;
+}
+
+export interface IEmbeddingsRebuildResult {
+  pending: number;
+  updated: number;
+  failed: number;
+  dimensions: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class NomenclatureService {
   private readonly http = inject(HttpClient);
+
+  /** Состояние сервиса эмбеддингов: узел, размерность, покрытие векторами. */
+  embeddingsStatus(): Observable<IEmbeddingsStatus> {
+    return this.http.get<IEmbeddingsStatus>('/api/nomenclature/embeddings/status');
+  }
+
+  /** Пересобирает векторы номенклатуры (может занять время). */
+  rebuildEmbeddings(): Observable<IEmbeddingsRebuildResult> {
+    return this.http.post<IEmbeddingsRebuildResult>(
+      '/api/nomenclature/embeddings/rebuild',
+      {},
+    );
+  }
 
   quickSearch(query: string, limit = 15): Observable<INomenclatureQuick[]> {
     const params = new HttpParams().set('q', query).set('limit', limit);

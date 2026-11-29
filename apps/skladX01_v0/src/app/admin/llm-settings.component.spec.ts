@@ -8,14 +8,21 @@ import { provideRouter } from '@angular/router';
 
 import { LlmSettingsComponent } from './llm-settings.component';
 import type { ILlmSettings, ILlmStatus } from '../shared/llm.service';
+import type { IEmbeddingsStatus } from '../nomenclature/nomenclature.service';
 
 const SETTINGS: ILlmSettings = {
   local: {
     enabled: true,
     baseUrl: 'http://10.42.0.100:11434',
     model: 'gemma4:e4b',
-    embeddingModel: 'nomic-embed-text',
     timeoutSeconds: 90,
+  },
+  embeddings: {
+    enabled: true,
+    baseUrl: 'http://bge-m3:11434',
+    model: 'bge-m3',
+    timeoutSeconds: 30,
+    dimensions: 1024,
   },
   cloud: {
     enabled: false,
@@ -44,6 +51,17 @@ const STATUS: ILlmStatus = {
   checkedAtUtc: '2026-11-28T10:00:00Z',
 };
 
+const EMBEDDINGS_STATUS: IEmbeddingsStatus = {
+  enabled: true,
+  baseUrl: 'http://bge-m3:11434',
+  model: 'bge-m3',
+  dimensions: 1024,
+  nodeAvailable: true,
+  total: 120,
+  withVector: 100,
+  stale: 20,
+};
+
 describe('LlmSettingsComponent', () => {
   let httpMock: HttpTestingController;
 
@@ -62,6 +80,12 @@ describe('LlmSettingsComponent', () => {
 
   afterEach(() => httpMock.verify());
 
+  function flushEmbeddingsStatus(): void {
+    httpMock
+      .expectOne((request) => request.url.endsWith('/api/nomenclature/embeddings/status'))
+      .flush(EMBEDDINGS_STATUS);
+  }
+
   function create(): LlmSettingsComponent {
     const fixture = TestBed.createComponent(LlmSettingsComponent);
     fixture.detectChanges();
@@ -72,6 +96,7 @@ describe('LlmSettingsComponent', () => {
     httpMock
       .expectOne((request) => request.url.endsWith('/api/llm/test'))
       .flush(STATUS);
+    flushEmbeddingsStatus();
 
     fixture.detectChanges();
 
@@ -83,6 +108,9 @@ describe('LlmSettingsComponent', () => {
 
     expect(component.localEnabled()).toBe(true);
     expect(component.localBaseUrl()).toBe('http://10.42.0.100:11434');
+    expect(component.embeddingsModel()).toBe('bge-m3');
+    expect(component.embeddingsDimensions()).toBe(1024);
+    expect(component.embeddingsStatus()?.withVector).toBe(100);
     expect(component.cloudEnabled()).toBe(false);
     expect(component.hasApiKey()).toBe(true);
     expect(component.stateText()).toContain('локальная');
@@ -99,6 +127,9 @@ describe('LlmSettingsComponent', () => {
     );
 
     expect(request.request.body.local.enabled).toBe(false);
+    expect(request.request.body.embeddings.model).toBe('bge-m3');
+    expect(request.request.body.embeddings.dimensions).toBe(1024);
+    expect(request.request.body.local.embeddingModel).toBeUndefined();
     expect(request.request.body.cloud.apiKey).toBeNull();
 
     request.flush(SETTINGS);
@@ -107,6 +138,7 @@ describe('LlmSettingsComponent', () => {
     httpMock
       .expectOne((item) => item.url.endsWith('/api/llm/test'))
       .flush(STATUS);
+    flushEmbeddingsStatus();
   });
 
   it('записывает новый API-ключ', () => {
@@ -125,6 +157,7 @@ describe('LlmSettingsComponent', () => {
     httpMock
       .expectOne((item) => item.url.endsWith('/api/llm/test'))
       .flush(STATUS);
+    flushEmbeddingsStatus();
   });
 
   it('очищает API-ключ пустой строкой', () => {
@@ -142,6 +175,26 @@ describe('LlmSettingsComponent', () => {
     httpMock
       .expectOne((item) => item.url.endsWith('/api/llm/test'))
       .flush(STATUS);
+    flushEmbeddingsStatus();
+  });
+
+  it('пересобирает векторы и обновляет покрытие', () => {
+    const component = create();
+
+    component.rebuildEmbeddings();
+
+    expect(component.rebuilding()).toBe(true);
+
+    const request = httpMock.expectOne(
+      (item) =>
+        item.url.endsWith('/api/nomenclature/embeddings/rebuild') &&
+        item.method === 'POST',
+    );
+
+    request.flush({ pending: 20, updated: 20, failed: 0, dimensions: 1024 });
+    flushEmbeddingsStatus();
+
+    expect(component.rebuilding()).toBe(false);
   });
 });
 

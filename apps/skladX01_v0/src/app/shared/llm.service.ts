@@ -24,9 +24,19 @@ export interface ILlmLocalSettings {
   enabled: boolean;
   baseUrl: string;
   model: string;
-  embeddingModel: string;
   timeoutSeconds: number;
 }
+
+/** Сервис эмбеддингов: отдельный узел Ollama (bge-m3). */
+export interface ILlmEmbeddingsSettings {
+  enabled: boolean;
+  baseUrl: string;
+  model: string;
+  timeoutSeconds: number;
+  dimensions: number;
+}
+
+export type ILlmEmbeddingsUpdate = ILlmEmbeddingsSettings;
 
 export interface ILlmCloudSettings {
   enabled: boolean;
@@ -38,6 +48,7 @@ export interface ILlmCloudSettings {
 
 export interface ILlmSettings {
   local: ILlmLocalSettings;
+  embeddings: ILlmEmbeddingsSettings;
   cloud: ILlmCloudSettings;
 }
 
@@ -48,6 +59,7 @@ export interface ILlmCloudUpdate extends Omit<ILlmCloudSettings, 'hasApiKey'> {
 
 export interface ILlmSettingsUpdate {
   local: ILlmLocalSettings;
+  embeddings: ILlmEmbeddingsUpdate;
   cloud: ILlmCloudUpdate;
 }
 

@@ -55,16 +55,6 @@
     </label>
 
     <label class="llm-admin__field">
-      <span>Модель эмбеддингов</span>
-      <input
-        type="text"
-        [value]="localEmbeddingModel()"
-        (input)="onLocalEmbeddingModel($event)"
-        placeholder="nomic-embed-text"
-      />
-    </label>
-
-    <label class="llm-admin__field">
       <span>Таймаут, сек</span>
       <input
         type="number"
@@ -74,6 +64,82 @@
         (input)="onLocalTimeout($event)"
       />
     </label>
+  </section>
+
+  <section class="llm-admin__card">
+    <h2>Эмбеддинги (bge-m3)</h2>
+
+    <label class="llm-admin__check">
+      <input
+        type="checkbox"
+        [checked]="embeddingsEnabled()"
+        (change)="onEmbeddingsEnabled($event)"
+      />
+      Включены
+    </label>
+
+    <label class="llm-admin__field">
+      <span>Адрес</span>
+      <input
+        type="url"
+        [value]="embeddingsBaseUrl()"
+        (input)="onEmbeddingsBaseUrl($event)"
+        placeholder="http://bge-m3:11434"
+      />
+    </label>
+
+    <label class="llm-admin__field">
+      <span>Модель</span>
+      <input
+        type="text"
+        [value]="embeddingsModel()"
+        (input)="onEmbeddingsModel($event)"
+        placeholder="bge-m3"
+      />
+    </label>
+
+    <label class="llm-admin__field">
+      <span>Таймаут, сек</span>
+      <input
+        type="number"
+        min="5"
+        max="300"
+        [value]="embeddingsTimeout()"
+        (input)="onEmbeddingsTimeout($event)"
+      />
+    </label>
+
+    <label class="llm-admin__field">
+      <span>Размерность</span>
+      <input
+        type="number"
+        min="256"
+        max="2000"
+        [value]="embeddingsDimensions()"
+        (input)="onEmbeddingsDimensions($event)"
+      />
+    </label>
+
+    <p class="llm-admin__hint">
+      Работает независимо от локальной модели: выключение генерации не отключает
+      векторный поиск.
+      @if (embeddingsStatus(); as vectors) {
+        <br />
+        <span class="llm-admin__muted">
+          Узел: {{ vectors.nodeAvailable ? 'доступен' : 'недоступен' }} ·
+          векторов: {{ vectors.withVector }} из {{ vectors.total }} ·
+          устарело: {{ vectors.stale }} · {{ vectors.dimensions }}D
+        </span>
+      }
+    </p>
+
+    <button
+      type="button"
+      [disabled]="rebuilding()"
+      (click)="rebuildEmbeddings()"
+    >
+      {{ rebuilding() ? 'Пересборка…' : 'Пересобрать векторы' }}
+    </button>
   </section>
 
   <section class="llm-admin__card">
@@ -188,8 +254,14 @@
     </li>
     <li>
       Если <strong>оба канала</strong> выключены или недоступны, распознавание по
-      фото/голосу и семантический поиск перестают работать, но клиенты,
-      поставщики, склад и обычные документы продолжают работать в штатном режиме.
+      фото/голосу перестаёт работать, но клиенты, поставщики, склад и обычные
+      документы продолжают работать в штатном режиме.
+    </li>
+    <li>
+      <strong>Эмбеддинги</strong> — отдельный узел Ollama с моделью bge-m3 для
+      семантического поиска номенклатуры. Он не зависит от чекбокса локальной
+      модели: генерацию можно выключить, а векторный поиск оставить. При смене
+      модели или размерности нажмите «Пересобрать векторы».
     </li>
   </ul>
 </section>

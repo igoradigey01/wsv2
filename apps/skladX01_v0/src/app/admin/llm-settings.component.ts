@@ -13,6 +13,8 @@ import { HelpIconComponent } from '../shared/help-icon.component';
 import type { IHelpRow } from '../shared/help-icon.component';
 import { LlmService } from '../shared/llm.service';
 import type { ILlmSettings, ILlmStatus, LlmState } from '../shared/llm.service';
+import { NomenclatureService } from '../nomenclature/nomenclature.service';
+import type { IEmbeddingsStatus } from '../nomenclature/nomenclature.service';
 import { ToastService } from '../shared/toast.service';
 
 const STATE_TEXT: Record<LlmState, string> = {
@@ -50,9 +52,14 @@ const HELP_ROWS: IHelpRow[] = [
       'Мультимодальная модель разбора, например gemma4:e4b. Должна быть загружена в Ollama.',
   },
   {
-    label: 'Модель эмбеддингов',
+    label: 'Эмбеддинги',
     description:
-      'Модель векторов для семантического поиска номенклатуры, например nomic-embed-text.',
+      'Отдельный узел Ollama с моделью bge-m3 для семантического поиска номенклатуры. Работает независимо от локальной генерации: её можно выключить, а векторный поиск продолжит работать.',
+  },
+  {
+    label: 'Размерность',
+    description:
+      'Число измерений вектора: bge-m3 = 1024. Должно совпадать с моделью; при смене модели нажмите «Пересобрать векторы».',
   },
   {
     label: 'Таймаут',
@@ -90,6 +97,7 @@ const HELP_ROWS: IHelpRow[] = [
 })
 export class LlmSettingsComponent implements OnInit {
   private readonly llm = inject(LlmService);
+  private readonly nomenclature = inject(NomenclatureService);
   private readonly toast = inject(ToastService);
 
   readonly helpRows = HELP_ROWS;
@@ -102,8 +110,15 @@ export class LlmSettingsComponent implements OnInit {
   readonly localEnabled = signal(true);
   readonly localBaseUrl = signal('');
   readonly localModel = signal('');
-  readonly localEmbeddingModel = signal('');
   readonly localTimeout = signal(90);
+
+  readonly embeddingsEnabled = signal(true);
+  readonly embeddingsBaseUrl = signal('http://bge-m3:11434');
+  readonly embeddingsModel = signal('bge-m3');
+  readonly embeddingsTimeout = signal(30);
+  readonly embeddingsDimensions = signal(1024);
+  readonly embeddingsStatus = signal<IEmbeddingsStatus | null>(null);
+  readonly rebuilding = signal(false);
 
   readonly cloudEnabled = signal(false);
   readonly cloudBaseUrl = signal('');
@@ -123,6 +138,7 @@ export class LlmSettingsComponent implements OnInit {
   ngOnInit(): void {
     this.load();
     this.probe();
+    this.loadEmbeddingsStatus();
   }
 
   onLocalEnabled(event: Event): void {
@@ -137,12 +153,28 @@ export class LlmSettingsComponent implements OnInit {
     this.localModel.set(valueOf(event));
   }
 
-  onLocalEmbeddingModel(event: Event): void {
-    this.localEmbeddingModel.set(valueOf(event));
-  }
-
   onLocalTimeout(event: Event): void {
     this.localTimeout.set(numberOf(event));
+  }
+
+  onEmbeddingsEnabled(event: Event): void {
+    this.embeddingsEnabled.set(checkedOf(event));
+  }
+
+  onEmbeddingsBaseUrl(event: Event): void {
+    this.embeddingsBaseUrl.set(valueOf(event));
+  }
+
+  onEmbeddingsModel(event: Event): void {
+    this.embeddingsModel.set(valueOf(event));
+  }
+
+  onEmbeddingsTimeout(event: Event): void {
+    this.embeddingsTimeout.set(numberOf(event));
+  }
+
+  onEmbeddingsDimensions(event: Event): void {
+    this.embeddingsDimensions.set(numberOf(event));
   }
 
   onCloudEnabled(event: Event): void {
@@ -200,8 +232,14 @@ export class LlmSettingsComponent implements OnInit {
           enabled: this.localEnabled(),
           baseUrl: this.localBaseUrl().trim(),
           model: this.localModel().trim(),
-          embeddingModel: this.localEmbeddingModel().trim(),
           timeoutSeconds: this.localTimeout(),
+        },
+        embeddings: {
+          enabled: this.embeddingsEnabled(),
+          baseUrl: this.embeddingsBaseUrl().trim(),
+          model: this.embeddingsModel().trim(),
+          timeoutSeconds: this.embeddingsTimeout(),
+          dimensions: this.embeddingsDimensions(),
         },
         cloud: {
           enabled: this.cloudEnabled(),
@@ -218,6 +256,7 @@ export class LlmSettingsComponent implements OnInit {
           this.toast.show(successMessage);
           window.dispatchEvent(new Event('llm-settings-changed'));
           this.probe();
+          this.loadEmbeddingsStatus();
         },
         error: (error: HttpErrorResponse) => this.showError(error, 'Не удалось сохранить настройки'),
         complete: () => this.saving.set(false),
@@ -238,14 +277,47 @@ export class LlmSettingsComponent implements OnInit {
     this.localEnabled.set(settings.local.enabled);
     this.localBaseUrl.set(settings.local.baseUrl);
     this.localModel.set(settings.local.model);
-    this.localEmbeddingModel.set(settings.local.embeddingModel);
     this.localTimeout.set(settings.local.timeoutSeconds);
+
+    this.embeddingsEnabled.set(settings.embeddings.enabled);
+    this.embeddingsBaseUrl.set(settings.embeddings.baseUrl);
+    this.embeddingsModel.set(settings.embeddings.model);
+    this.embeddingsTimeout.set(settings.embeddings.timeoutSeconds);
+    this.embeddingsDimensions.set(settings.embeddings.dimensions);
 
     this.cloudEnabled.set(settings.cloud.enabled);
     this.cloudBaseUrl.set(settings.cloud.baseUrl);
     this.cloudModel.set(settings.cloud.model);
     this.cloudTimeout.set(settings.cloud.timeoutSeconds);
     this.hasApiKey.set(settings.cloud.hasApiKey);
+  }
+
+  loadEmbeddingsStatus(): void {
+    this.nomenclature.embeddingsStatus().subscribe({
+      next: (status) => this.embeddingsStatus.set(status),
+      error: () => this.embeddingsStatus.set(null),
+    });
+  }
+
+  rebuildEmbeddings(): void {
+    if (this.rebuilding()) {
+      return;
+    }
+
+    this.rebuilding.set(true);
+
+    this.nomenclature.rebuildEmbeddings().subscribe({
+      next: (result) => {
+        this.toast.show(
+          `Векторы пересобраны: ${result.updated} из ${result.pending}` +
+            (result.failed > 0 ? `, ошибок: ${result.failed}` : ''),
+        );
+        this.loadEmbeddingsStatus();
+      },
+      error: (error: HttpErrorResponse) =>
+        this.showError(error, 'Не удалось пересобрать векторы'),
+      complete: () => this.rebuilding.set(false),
+    });
   }
 
   private showError(error: HttpErrorResponse, fallback: string): void {
