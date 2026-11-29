@@ -209,16 +209,19 @@ describe('ReceiptPageComponent', () => {
       ],
     });
 
-    // Для каждой распознанной строки страница запрашивает векторных кандидатов.
+    // Все распознанные строки уходят одним батчем.
     const candidates = httpMock.match(
-      (candidate) => candidate.url === '/api/nomenclature/candidates',
+      (candidate) => candidate.url === '/api/nomenclature/candidates/batch',
     );
-    expect(candidates.length).toBe(2);
-    expect(candidates[0].request.params.get('q')).toBe('Шайба цинк 10');
+    expect(candidates.length).toBe(1);
+    expect(candidates[0].request.body.queries).toEqual(['Шайба цинк 10', 'плёнка']);
     candidates[0].flush([
-      { id: 141, name: 'Шайба Цинк_10', price: 280, score: 99.2 },
+      {
+        query: 'Шайба цинк 10',
+        candidates: [{ id: 141, name: 'Шайба Цинк_10', price: 280, score: 99.2 }],
+      },
+      { query: 'плёнка', candidates: [] },
     ]);
-    candidates[1].flush([]);
 
     fixture.detectChanges();
 
@@ -331,7 +334,7 @@ describe('ReceiptPageComponent', () => {
     fixture.detectChanges();
 
     httpMock
-      .match((request) => request.url === '/api/nomenclature/candidates')
+      .match((request) => request.url === '/api/nomenclature/candidates/batch')
       .forEach((request) => request.flush([]));
 
     const rows = component.rows();

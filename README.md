@@ -129,6 +129,11 @@ DTO (`IClientApi`) маппится в модель с латинскими по
   `score` (а не `productId`/`sku`/`confidence`). Константа «не найдено» должна
   совпадать с текстом API — `НЕ НАЙДЕНО В БД`. Нельзя обнулять `productId` из
   ответа, иначе позиции повторно уходят в `candidates`.
+- **Кандидаты накладной — одним батчем.** Ненайденные строки после распознавания
+  уходят в `POST /api/nomenclature/candidates/batch` (`candidatesBatch`), а не по
+  одной: ответ — массив `{ query, candidates }` в порядке запросов, поэтому строки
+  сопоставляются по `row.name.trim()`. Одиночный `candidates` остался для
+  ручного редактирования строки.
 - **Зависший dev-server.** Сообщение «Waiting for `skladX01_v0:serve:development`
   in another nx process» после `kill` лечится `npx nx reset`.
 - **Микрофон.** `getUserMedia` работает только в secure context: `serve:development`

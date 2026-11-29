@@ -105,6 +105,12 @@ export interface ICandidate {
   score: number;
 }
 
+/** Кандидаты по одной позиции документа (ответ POST candidates/batch). */
+export interface ICandidatesBatchItem {
+  query: string;
+  candidates: ICandidate[];
+}
+
 function mapQuick(raw: INomenclatureQuickApi): INomenclatureQuick {
   return {
     id: raw.id,
@@ -187,6 +193,17 @@ export class NomenclatureService {
     const params = new HttpParams().set('q', query).set('limit', limit);
 
     return this.http.get<ICandidate[]>('/api/nomenclature/candidates', { params });
+  }
+
+  /**
+   * Кандидаты сразу для нескольких позиций: один запрос к API и один вызов
+   * эмбеддингов вместо N. Ответ — в том же порядке, что и запросы.
+   */
+  candidatesBatch(queries: string[], limit = 5): Observable<ICandidatesBatchItem[]> {
+    return this.http.post<ICandidatesBatchItem[]>(
+      '/api/nomenclature/candidates/batch',
+      { queries, limit },
+    );
   }
 
   /** Следующий свободный код вида НМ-00042. */

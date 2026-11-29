@@ -160,11 +160,16 @@ describe('InvoicePageComponent', () => {
 
     // для ненайденной строки страница сама запрашивает кандидатов
     const candidatesRequest = httpMock.expectOne(
-      (request) => request.url === '/api/nomenclature/candidates',
+      (request) => request.url === '/api/nomenclature/candidates/batch',
     );
-    expect(candidatesRequest.request.params.get('q')).toBe('Песок');
+    expect(candidatesRequest.request.body.queries).toEqual(['Песок']);
     candidatesRequest.flush([
-      { id: 5, name: 'Песок строительный', price: 300, score: 71.2, cosine: 0.8, lexical: 60 },
+      {
+        query: 'Песок',
+        candidates: [
+          { id: 5, name: 'Песок строительный', price: 300, score: 71.2, cosine: 0.8, lexical: 60 },
+        ],
+      },
     ]);
 
     fixture.detectChanges();
@@ -374,12 +379,15 @@ describe('InvoicePageComponent', () => {
     });
 
     const candidates = httpMock.match(
-      (candidate) => candidate.url === '/api/nomenclature/candidates',
+      (candidate) => candidate.url === '/api/nomenclature/candidates/batch',
     );
     expect(candidates.length).toBe(1);
-    expect(candidates[0].request.params.get('q')).toBe('Шайба цинк 10');
+    expect(candidates[0].request.body.queries).toEqual(['Шайба цинк 10']);
     candidates[0].flush([
-      { id: 141, name: 'Шайба Цинк_10', price: 280, score: 99.2 },
+      {
+        query: 'Шайба цинк 10',
+        candidates: [{ id: 141, name: 'Шайба Цинк_10', price: 280, score: 99.2 }],
+      },
     ]);
 
     fixture.detectChanges();

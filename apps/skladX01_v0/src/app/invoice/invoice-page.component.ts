@@ -438,11 +438,49 @@ export class InvoicePageComponent implements OnInit {
   }
 
   private loadCandidatesForUnmatched(rows: IInvoiceRow[]): void {
-    for (const row of rows) {
-      if (row.productId === null && row.name.trim().length > 0) {
-        this.loadCandidates(row.id, row.name);
-      }
+    const pendingRows = rows.filter(
+      (row) => row.productId === null && row.name.trim().length > 0,
+    );
+
+    if (pendingRows.length === 0) {
+      return;
     }
+
+    const pendingIds = new Set(pendingRows.map((row) => row.id));
+
+    this.rows.update((all) =>
+      all.map((row) =>
+        pendingIds.has(row.id) ? { ...row, candidatesLoading: true } : row,
+      ),
+    );
+
+    this.invoiceService
+      .candidatesBatch(pendingRows.map((row) => row.name.trim()))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (items) => {
+          const byQuery = new Map(items.map((item) => [item.query, item.candidates]));
+
+          this.rows.update((all) =>
+            all.map((row) =>
+              pendingIds.has(row.id)
+                ? {
+                    ...row,
+                    candidates: byQuery.get(row.name.trim()) ?? [],
+                    candidatesLoading: false,
+                  }
+                : row,
+            ),
+          );
+        },
+        error: () => {
+          this.rows.update((all) =>
+            all.map((row) =>
+              pendingIds.has(row.id) ? { ...row, candidatesLoading: false } : row,
+            ),
+          );
+        },
+      });
   }
 
   private loadCandidates(rowId: number, query: string): void {

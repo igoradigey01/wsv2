@@ -27,10 +27,10 @@ export interface IMappedVoiceRow {
   matched: boolean;
 }
 
-import type { ICandidate } from '../nomenclature/nomenclature.service';
+import type { ICandidate, ICandidatesBatchItem } from '../nomenclature/nomenclature.service';
 
 /** Ответ GET /api/nomenclature/candidates: гибрид косинуса и Левенштейна. */
-export type { ICandidate };
+export type { ICandidate, ICandidatesBatchItem };
 
 /** Строка новой накладной для POST /api/clients/marks/{dealId}/products. */
 export interface ICreateInvoiceRow {
@@ -66,6 +66,14 @@ export class InvoiceService {
     return this.http.get<ICandidate[]>('/api/nomenclature/candidates', {
       params: { q, limit },
     });
+  }
+
+  /** Кандидаты для всех позиций накладной одним запросом. */
+  candidatesBatch(queries: string[], limit = 5): Observable<ICandidatesBatchItem[]> {
+    return this.http.post<ICandidatesBatchItem[]>(
+      '/api/nomenclature/candidates/batch',
+      { queries, limit },
+    );
   }
 
   /** Отправляет продиктованный текст в SkladApi, возвращает позиции с сопоставлением. */
