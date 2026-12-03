@@ -48,11 +48,6 @@ interface IEditingRecord {
   amount: number;
 }
 
-/** Query для ссылки «Выплатить»: без выбранной сделки параметр не передаётся. */
-interface ISupplierDealQuery {
-  dealId?: string;
-}
-
 function statusOf(error: unknown): number | null {
   if (typeof error === 'object' && error !== null && 'status' in error) {
     const status = (error as { status?: unknown }).status;
@@ -129,13 +124,6 @@ export class SupplierDetailComponent implements OnInit {
   readonly dealsDebt = computed(() =>
     this.deals().reduce((total, deal) => total + deal.debt, 0),
   );
-
-  /** Query для ссылки «Выплатить»: без сделки параметр не передаём. */
-  readonly dealQueryParams = computed<ISupplierDealQuery>(() => {
-    const dealId = this.selectedDealId();
-
-    return dealId ? { dealId } : {};
-  });
 
   readonly filteredProducts = computed(() => {
     const from = this.fromDate();

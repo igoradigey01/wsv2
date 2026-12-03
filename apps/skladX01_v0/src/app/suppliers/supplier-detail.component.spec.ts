@@ -139,8 +139,13 @@ describe('SupplierDetailComponent', () => {
     expect(fixture.componentInstance.productsTotal()).toBe(300);
     expect(fixture.componentInstance.paymentsTotal()).toBe(300);
 
+    // Кнопки «Принять товар»/«Выплатить» живут в блоках сделки, а не в шапке.
+    expect(
+      fixture.nativeElement.querySelector('header.card .toolbar'),
+    ).toBeNull();
+
     const receiptLink = fixture.nativeElement.querySelector(
-      'a[href="/suppliers/2/receipt/new"]',
+      'a[href="/suppliers/2/receipt/new?dealId=d2"]',
     );
     expect(receiptLink).toBeTruthy();
   });

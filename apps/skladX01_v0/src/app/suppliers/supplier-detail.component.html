@@ -44,22 +44,6 @@
           </p>
         }
       }
-
-      <div class="toolbar">
-        <a
-          class="action"
-          [routerLink]="['/suppliers', s.id, 'receipt', 'new']"
-        >
-          Принять товар
-        </a>
-        <a
-          class="action action--ghost"
-          [routerLink]="['/suppliers', s.id, 'payment', 'new']"
-          [queryParams]="dealQueryParams()"
-        >
-          Выплатить
-        </a>
-      </div>
     </header>
 
     <div class="blocks">
