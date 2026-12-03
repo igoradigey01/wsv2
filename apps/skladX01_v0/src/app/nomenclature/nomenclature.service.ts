@@ -163,6 +163,16 @@ export interface IEmbeddingsRebuildResult {
   dimensions: number;
 }
 
+/** Последняя закупочная цена: приход у своего/другого поставщика или карточка. */
+export interface ILastPurchasePrice {
+  price: number | null;
+  date: string | null;
+  receiptNumber: string | null;
+  supplierId: number | null;
+  supplierName: string | null;
+  source: 'receipt' | 'card' | 'none';
+}
+
 @Injectable({ providedIn: 'root' })
 export class NomenclatureService {
   private readonly http = inject(HttpClient);
@@ -186,6 +196,19 @@ export class NomenclatureService {
     return this.http
       .get<INomenclatureQuickApi[]>('/api/nomenclature/quick-search', { params })
       .pipe(map((rows) => rows.map(mapQuick)));
+  }
+
+  /** Последняя закупочная цена: свой поставщик → любой → карточка товара. */
+  lastPrice(id: number, supplierId: number | null): Observable<ILastPurchasePrice> {
+    const params =
+      supplierId === null
+        ? undefined
+        : new HttpParams().set('supplierId', supplierId);
+
+    return this.http.get<ILastPurchasePrice>(
+      `/api/nomenclature/${id}/last-price`,
+      { params },
+    );
   }
 
   /** Векторные кандидаты для ручного выбора товара. */

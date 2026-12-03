@@ -307,8 +307,8 @@
                   }
                 }
 
-                @if (row.extra) {
-                  <span class="badge">нет в накладной</span>
+                @if (!row.productId && row.name.trim().length > 0) {
+                  <span class="badge">не сопоставлено</span>
                 }
                 @if (row.comment) {
                   <span class="row-comment">{{ row.comment }}</span>
@@ -332,6 +332,15 @@
                   [value]="row.price"
                   (input)="setRowPrice(row.id, $event)"
                 />
+                @if (row.priceHint) {
+                  <span
+                    class="price-hint"
+                    [class.price-hint--other]="row.priceSource === 'receipt-other'"
+                    [title]="row.priceHintTitle || ''"
+                  >
+                    {{ row.priceHint }}
+                  </span>
+                }
               </td>
               <td class="num" data-label="Сумма">
                 {{ row.qty * row.price | number: '1.2-2' }}

@@ -125,7 +125,29 @@ describe('InvoicePageComponent', () => {
     expect(component.rows().length).toBe(1);
   });
 
-  it('заполняет строки по распознанному тексту', () => {
+  function recognizedDocument(
+    items: Array<{ name: string; qty: number; unit: string | null }>,
+  ) {
+    return {
+      document_number: null,
+      document_date: null,
+      supplier_name: null,
+      general_comment: null,
+      items: items.map((item, index) => ({
+        line_number: index + 1,
+        article: null,
+        name: item.name,
+        unit: item.unit,
+        price: null,
+        qty_doc: item.qty,
+        qty_fact: item.qty,
+        is_extra: false,
+        item_comment: null,
+      })),
+    };
+  }
+
+  it('распознаёт текст через общий разбор и подбирает кандидатов', () => {
     setup('d1');
     flushClientAndDeals();
 
@@ -135,35 +157,33 @@ describe('InvoicePageComponent', () => {
 
     component.parseVoice();
 
-    httpMock
-      .expectOne({ method: 'POST', url: '/api/invoice/parse-voice' })
-      .flush([
-        {
-          productId: 1,
-          productSku: 'CEM500',
-          dbName: 'Цемент М-500 (50кг)',
-          voiceName: 'Цемент',
-          quantity: 20,
-          unit: 'мешков',
-          matchConfidence: 80,
-        },
-        {
-          productId: null,
-          productSku: '',
-          dbName: 'НЕ НАЙДЕНО В БД',
-          voiceName: 'Песок',
-          quantity: 3,
-          unit: 'т',
-          matchConfidence: 0,
-        },
-      ]);
+    const request = httpMock.expectOne({
+      method: 'POST',
+      url: '/api/recognition/parse',
+    });
+    const body = request.request.body as FormData;
+    expect(body.get('text')).toBe('Цемент 20 мешков');
+    expect(body.get('image')).toBeNull();
 
-    // для ненайденной строки страница сама запрашивает кандидатов
-    const candidatesRequest = httpMock.expectOne(
-      (request) => request.url === '/api/nomenclature/candidates/batch',
+    request.flush(
+      recognizedDocument([
+        { name: 'Цемент', qty: 20, unit: 'мешков' },
+        { name: 'Песок', qty: 3, unit: 'т' },
+      ]),
     );
-    expect(candidatesRequest.request.body.queries).toEqual(['Песок']);
+
+    // Обе строки не сопоставлены на сервере — кандидатов подбирает страница.
+    const candidatesRequest = httpMock.expectOne(
+      (candidate) => candidate.url === '/api/nomenclature/candidates/batch',
+    );
+    expect(candidatesRequest.request.body.queries).toEqual(['Цемент', 'Песок']);
     candidatesRequest.flush([
+      {
+        query: 'Цемент',
+        candidates: [
+          { id: 1, name: 'Цемент М-500 (50кг)', price: 480, score: 90, cosine: 0.9, lexical: 100 },
+        ],
+      },
       {
         query: 'Песок',
         candidates: [
@@ -176,8 +196,9 @@ describe('InvoicePageComponent', () => {
 
     const rows = component.rows();
     expect(rows.length).toBe(2);
-    expect(rows[0].name).toBe('Цемент М-500 (50кг)');
+    expect(rows[0].name).toBe('Цемент');
     expect(rows[0].qty).toBe(20);
+    expect(rows[0].productId).toBeNull();
     expect(rows[1].name).toBe('Песок');
     expect(rows[1].candidates.length).toBe(1);
 
@@ -186,14 +207,14 @@ describe('InvoicePageComponent', () => {
     ) as HTMLSelectElement;
     expect(select).toBeTruthy();
 
-    select.value = '5';
+    select.value = '1';
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
-    const chosen = component.rows()[1];
-    expect(chosen.productId).toBe(5);
-    expect(chosen.name).toBe('Песок строительный');
-    expect(chosen.price).toBe(300);
+    const chosen = component.rows()[0];
+    expect(chosen.productId).toBe(1);
+    expect(chosen.name).toBe('Цемент М-500 (50кг)');
+    expect(chosen.price).toBe(480);
   });
 
   it('дописывает распознанные позиции к уже введённым строкам', () => {
@@ -214,25 +235,25 @@ describe('InvoicePageComponent', () => {
     component.parseVoice();
 
     httpMock
-      .expectOne({ method: 'POST', url: '/api/invoice/parse-voice' })
+      .expectOne({ method: 'POST', url: '/api/recognition/parse' })
+      .flush(
+        recognizedDocument([
+          { name: 'шайба цинк 10', qty: 10, unit: 'штук' },
+          { name: 'шайба цинк 10', qty: 5, unit: 'штук' },
+        ]),
+      );
+
+    // Одинаковые названия уходят двумя запросами в одном батче.
+    httpMock
+      .expectOne((request) => request.url === '/api/nomenclature/candidates/batch')
       .flush([
         {
-          productId: 141,
-          productSku: '',
-          dbName: 'Шайба Цинк_10',
-          voiceName: 'шайба цинк 10',
-          quantity: 10,
-          unit: 'штук',
-          matchConfidence: 100,
+          query: 'шайба цинк 10',
+          candidates: [{ id: 141, name: 'Шайба Цинк_10', price: 280, score: 100 }],
         },
         {
-          productId: 141,
-          productSku: '',
-          dbName: 'Шайба Цинк_10',
-          voiceName: 'шайба цинк 10',
-          quantity: 5,
-          unit: 'штук',
-          matchConfidence: 100,
+          query: 'шайба цинк 10',
+          candidates: [{ id: 141, name: 'Шайба Цинк_10', price: 280, score: 100 }],
         },
       ]);
 
@@ -243,10 +264,12 @@ describe('InvoicePageComponent', () => {
     expect(rows[0].name).toBe('Гвозди 2,5х50');
     expect(rows[0].productId).toBe(77);
     expect(rows[0].qty).toBe(2);
-    expect(rows[1].productId).toBe(141);
+    expect(rows[1].productId).toBeNull();
     expect(rows[1].qty).toBe(10);
-    expect(rows[2].productId).toBe(141);
+    expect(rows[1].candidates.length).toBe(1);
+    expect(rows[2].productId).toBeNull();
     expect(rows[2].qty).toBe(5);
+    expect(rows[2].candidates.length).toBe(1);
     expect(new Set(rows.map((row) => row.id)).size).toBe(3);
   });
 
@@ -265,16 +288,15 @@ describe('InvoicePageComponent', () => {
     component.parseVoice();
 
     httpMock
-      .expectOne({ method: 'POST', url: '/api/invoice/parse-voice' })
+      .expectOne({ method: 'POST', url: '/api/recognition/parse' })
+      .flush(recognizedDocument([{ name: 'Цемент', qty: 20, unit: 'мешков' }]));
+
+    httpMock
+      .expectOne((request) => request.url === '/api/nomenclature/candidates/batch')
       .flush([
         {
-          productId: 1,
-          productSku: 'CEM500',
-          dbName: 'Цемент М-500 (50кг)',
-          voiceName: 'Цемент',
-          quantity: 20,
-          unit: 'мешков',
-          matchConfidence: 80,
+          query: 'Цемент',
+          candidates: [{ id: 1, name: 'Цемент М-500 (50кг)', price: 480, score: 90 }],
         },
       ]);
 
@@ -283,7 +305,7 @@ describe('InvoicePageComponent', () => {
     const rows = component.rows();
     expect(rows.length).toBe(2);
     expect(rows.every((row) => row.name.trim().length > 0)).toBe(true);
-    expect(rows[1].name).toBe('Цемент М-500 (50кг)');
+    expect(rows[1].name).toBe('Цемент');
   });
 
   it('отбрасывает позицию без наименования из ответа модели', () => {
@@ -295,33 +317,64 @@ describe('InvoicePageComponent', () => {
     component.parseVoice();
 
     httpMock
-      .expectOne({ method: 'POST', url: '/api/invoice/parse-voice' })
-      .flush([
-        {
-          productId: 1,
-          productSku: 'CEM500',
-          dbName: 'Цемент М-500 (50кг)',
-          voiceName: 'Цемент',
-          quantity: 20,
-          unit: 'мешков',
-          matchConfidence: 80,
-        },
-        {
-          productId: null,
-          productSku: '',
-          dbName: '',
-          voiceName: '',
-          quantity: 1,
-          unit: null,
-          matchConfidence: 0,
-        },
-      ]);
+      .expectOne({ method: 'POST', url: '/api/recognition/parse' })
+      .flush(
+        recognizedDocument([
+          { name: 'Цемент', qty: 20, unit: 'мешков' },
+          { name: '  ', qty: 1, unit: null },
+        ]),
+      );
+
+    httpMock
+      .expectOne((request) => request.url === '/api/nomenclature/candidates/batch')
+      .flush([{ query: 'Цемент', candidates: [] }]);
 
     fixture.detectChanges();
 
     const rows = component.rows();
     expect(rows.length).toBe(1);
-    expect(rows[0].name).toBe('Цемент М-500 (50кг)');
+    expect(rows[0].name).toBe('Цемент');
+  });
+
+  it('ставит количество 1, если модель не назвала число', () => {
+    setup('d1');
+    flushClientAndDeals();
+
+    const component = fixture.componentInstance;
+    component.voiceText.set('мдф шлифованный');
+    component.parseVoice();
+
+    httpMock
+      .expectOne({ method: 'POST', url: '/api/recognition/parse' })
+      .flush(recognizedDocument([{ name: 'МДФ шлифованный', qty: 0, unit: null }]));
+
+    httpMock
+      .expectOne((request) => request.url === '/api/nomenclature/candidates/batch')
+      .flush([{ query: 'МДФ шлифованный', candidates: [] }]);
+
+    expect(component.rows()[0].qty).toBe(1);
+  });
+
+  it('показывает причину от сервера, если разбор недоступен', () => {
+    setup('d1');
+    flushClientAndDeals();
+
+    const component = fixture.componentInstance;
+    component.voiceText.set('мдф шлифованный');
+    component.parseVoice();
+
+    httpMock
+      .expectOne({ method: 'POST', url: '/api/recognition/parse' })
+      .flush(
+        { error: 'Распознавание отключено в настройках ИИ.' },
+        { status: 503, statusText: 'Service Unavailable' },
+      );
+
+    fixture.detectChanges();
+
+    expect(component.parseError()).toBe(
+      'Распознавание отключено в настройках ИИ.',
+    );
   });
 
   it('показывает на десктопе вкладки голоса и фото, таблица остаётся ниже', () => {

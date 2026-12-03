@@ -178,6 +178,7 @@ export class InvoicePageComponent implements OnInit {
     );
   }
 
+  /** Текст разбирает тот же роутер, что и фото: локальная модель или облако. */
   parseVoice(): void {
     const text = this.voiceText().trim();
 
@@ -188,51 +189,17 @@ export class InvoicePageComponent implements OnInit {
     this.parsing.set(true);
     this.parseError.set(null);
 
-    this.invoiceService
-      .parseVoice(text)
+    this.recognition
+      .parse(text)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (parsed) => {
+        next: (document) => {
           this.parsing.set(false);
-
-          if (parsed.length === 0) {
-            this.parseError.set('В тексте не нашлось ни одной позиции.');
-            return;
-          }
-
-          let nextId = this.lastRowId();
-          // Распознанные позиции дописываются к накладной, а не заменяют её.
-          // Пустые позиции из ответа модели (name === '') отбрасываем: иначе
-          // в конце таблицы появляется строка-заготовка с кол-вом 1 и ценой 0.
-          const parsedRows = parsed
-            .filter((row) => row.name.trim().length > 0)
-            .map((row) => ({
-              ...this.createRow(++nextId),
-              productId: row.productId,
-              name: row.name,
-              qty: row.qty,
-              unit: row.unit,
-              price: 0,
-            }));
-
-          if (parsedRows.length === 0) {
-            this.parseError.set('В тексте не нашлось ни одной позиции.');
-            return;
-          }
-
-          this.rows.update((rows) => [
-            // Пустые заготовки строк не нужны — сохраняем только заполненные.
-            ...this.pruneEmptyRows(rows),
-            ...parsedRows,
-          ]);
-          this.lastRowId.set(nextId);
-          this.loadCandidatesForUnmatched(parsedRows);
+          this.applyRecognized(document, 'text');
         },
-        error: () => {
+        error: (error: unknown) => {
           this.parsing.set(false);
-          this.parseError.set(
-            'Сервис распознавания недоступен. Проверьте SQL Server и настройки локальной модели.',
-          );
+          this.parseError.set(this.describeRecognitionError(error));
         },
       });
   }
@@ -454,12 +421,25 @@ export class InvoicePageComponent implements OnInit {
       ),
     );
 
-    this.invoiceService
-      .candidatesBatch(pendingRows.map((row) => row.name.trim()))
+    const queries = pendingRows.map((row) => row.name.trim());
+    const chunks: string[][] = [];
+
+    // API принимает не больше 100 позиций: крупную накладную шлём пачками.
+    for (let index = 0; index < queries.length; index += 100) {
+      chunks.push(queries.slice(index, index + 100));
+    }
+
+    forkJoin(chunks.map((chunk) => this.invoiceService.candidatesBatch(chunk)))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (items) => {
-          const byQuery = new Map(items.map((item) => [item.query, item.candidates]));
+        next: (parts) => {
+          const byQuery = new Map<string, ICandidate[]>();
+
+          for (const part of parts) {
+            for (const item of part) {
+              byQuery.set(item.query, item.candidates);
+            }
+          }
 
           this.rows.update((all) =>
             all.map((row) =>
@@ -679,16 +659,22 @@ export class InvoicePageComponent implements OnInit {
     return 'Не удалось сохранить накладную. Проверьте SkladApi.';
   }
 
-  /** Переносит распознанные по фото позиции в таблицу. */
-  private applyRecognized(document: IRecognizedDocument): void {
+  /** Переносит распознанные позиции в таблицу. */
+  private applyRecognized(
+    document: IRecognizedDocument,
+    source: 'photo' | 'text' = 'photo',
+  ): void {
     const items = (document.items ?? []).filter(
       (item) => item.name.trim().length > 0,
     );
 
     if (items.length === 0) {
-      this.recognizeError.set(
-        'Позиции не распознаны. Попробуйте более чёткое фото накладной.',
-      );
+      const message =
+        source === 'text'
+          ? 'В тексте не нашлось ни одной позиции.'
+          : 'Позиции не распознаны. Попробуйте более чёткое фото накладной.';
+
+      (source === 'text' ? this.parseError : this.recognizeError).set(message);
       return;
     }
 
@@ -698,7 +684,9 @@ export class InvoicePageComponent implements OnInit {
       ...this.createRow(++nextId),
       name: item.name,
       unit: item.unit,
-      qty: item.qtyFact > 0 ? item.qtyFact : item.qtyDoc,
+      // Для текста количество может не прозвучать — ставим 1, иначе строку
+      // нельзя сохранить (qty 0 запрещён).
+      qty: item.qtyFact > 0 ? item.qtyFact : item.qtyDoc > 0 ? item.qtyDoc : 1,
       price: item.price ?? 0,
     }));
 
@@ -708,7 +696,7 @@ export class InvoicePageComponent implements OnInit {
 
     this.loadCandidatesForUnmatched(parsedRows);
 
-    if (!this.comment().trim()) {
+    if (source === 'photo' && !this.comment().trim()) {
       const header = [
         document.number ? `№ ${document.number}` : '',
         document.date ? `от ${document.date}` : '',
@@ -722,20 +710,60 @@ export class InvoicePageComponent implements OnInit {
     }
   }
 
-  private describePhotoError(error: { status?: number }): string {
-    switch (error.status) {
-      case 415:
-        return 'Сервер не принял файл: фото должно быть JPEG/PNG/WebP.';
-      case 413:
-        return 'Файл слишком большой: фото до 15 МБ.';
+  private describePhotoError(error: unknown): string {
+    const status = (error as { status?: number } | null)?.status;
+
+    if (status === 415) {
+      return 'Сервер не принял файл: фото должно быть JPEG/PNG/WebP.';
+    }
+
+    if (status === 413) {
+      return 'Файл слишком большой: фото до 15 МБ.';
+    }
+
+    const server = this.serverMessage(error);
+
+    if (server) {
+      return server;
+    }
+
+    switch (status) {
       case 502:
       case 504:
-        return 'Модель не ответила. Проверьте настройки локальной модели или повторите позже.';
+        return 'Модель не ответила. Проверьте настройки локальной модели или облака и повторите позже.';
       case 503:
-        return 'Распознавание отключено в настройках (Ollama:Enabled=false). Данные можно ввести вручную.';
+        return 'Распознавание отключено в настройках ИИ. Включите локальную модель или облако. Данные можно ввести вручную.';
       default:
         return 'Не удалось распознать накладную. Проверьте, что SkladApi запущен на http://localhost:5240.';
     }
+  }
+
+  /** Текст: сначала показываем причину от сервера, иначе — по коду ответа. */
+  private describeRecognitionError(error: unknown): string {
+    const server = this.serverMessage(error);
+
+    if (server) {
+      return server;
+    }
+
+    const status = (error as { status?: number } | null)?.status;
+
+    switch (status) {
+      case 502:
+      case 504:
+        return 'Модель не ответила. Проверьте настройки локальной модели или облака и повторите позже.';
+      case 503:
+        return 'Распознавание отключено в настройках ИИ. Включите локальную модель или облако.';
+      default:
+        return 'Не удалось разобрать текст. Проверьте, что SkladApi запущен на http://localhost:5240.';
+    }
+  }
+
+  private serverMessage(error: unknown): string | null {
+    return error instanceof HttpErrorResponse &&
+      typeof error.error?.error === 'string'
+      ? error.error.error
+      : null;
   }
 
   /** Строка-заготовка: товар не выбран и наименование не введено. */

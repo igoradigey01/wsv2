@@ -1,31 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
-
-// SkladApi помечает несопоставленную позицию этой строкой (InvoiceController.Match).
-const NOT_FOUND = 'НЕ НАЙДЕНО В БД';
-
-export interface IParsedVoiceRowApi {
-  productId: number | null;
-  productSku: string;
-  dbName: string;
-  voiceName: string;
-  quantity: number;
-  unit: string | null;
-  matchConfidence: number;
-}
-
-export interface IMappedVoiceRow {
-  productId: number | null;
-  sku: string;
-  name: string;
-  voiceName: string;
-  qty: number;
-  unit: string | null;
-  confidence: number;
-  matched: boolean;
-}
 
 import type { ICandidate, ICandidatesBatchItem } from '../nomenclature/nomenclature.service';
 
@@ -74,27 +49,6 @@ export class InvoiceService {
       '/api/nomenclature/candidates/batch',
       { queries, limit },
     );
-  }
-
-  /** Отправляет продиктованный текст в SkladApi, возвращает позиции с сопоставлением. */
-  parseVoice(rawText: string): Observable<IMappedVoiceRow[]> {
-    return this.http
-      .post<IParsedVoiceRowApi[]>('/api/invoice/parse-voice', { rawText })
-      .pipe(
-        map((rows) =>
-          rows.map((row) => ({
-            productId: row.productId,
-            sku: row.productSku,
-            // Если совпадения нет — показываем то, что было в тексте.
-            name: row.dbName === NOT_FOUND ? row.voiceName : row.dbName,
-            voiceName: row.voiceName,
-            qty: row.quantity,
-            unit: row.unit,
-            confidence: row.matchConfidence,
-            matched: row.productId !== null,
-          })),
-        ),
-      );
   }
 
   /** Создаёт накладную клиента: шапку и строки на сервере. */
