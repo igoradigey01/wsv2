@@ -5,6 +5,7 @@
       "nx-mcp": {
         "type": "local",
         "command": ["npx", "nx", "mcp"],
+        "timeout": 120000,
         "disabled": false
       },
       "angular-cli": {
@@ -14,6 +15,7 @@
           "ng",
           "mcp"
         ],
+        "timeout": 120000,
         "disabled": false
       }
     }
