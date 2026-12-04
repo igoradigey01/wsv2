@@ -13,7 +13,7 @@
 | **Сводка по клиенту** | `vw_БалансСделки` | `/api/clients/{id}/summary` | `клиентId`, `псевдоним`, `пределКредита`, `активен`, `сделок`, `активныхСделок`, `отгружено`, `оплачено`, `долг`, `переплата`, `превышенЛимит` | `IClientSummary`: `clientId`, `alias`, `creditLimit`, `active`, `deals`, `activeDeals`, `shipped`, `paid`, `debt`, `overpayment`, `limitExceeded` |
 | **Сделка** *(устар. «Метка»)* | `Сделка` (`КодСделки`, `НомерСделки`) | `/api/clients/{id}/marks` | `id` (Guid), `номер`, `долг`, `комментарий` | `IMark`: `id`, `number`, `debt`, `comment` |
 | **Накладная / Отгрузка** | `НакладнаяРасход` + `Расход` | `/api/clients/marks/{dealId}/products` | `id`, `номер`, `дата`, `сумма`, `сделкаId` | `IShippedGood`: `id`, `number`, `date`, `amount`, `dealId` |
-| **Оплата / Деньги** | `Деньги` | `/api/clients/marks/{dealId}/payments` | `id`, `дата`, `сумма`, `сделкаId` | `IPayment`: `id`, `date`, `amount`, `dealId` |
+| **Оплата / Деньги** | `Деньги` (`OperationType`: 1 — приём, 2 — возврат) | `/api/clients/marks/{dealId}/payments` | `id`, `дата`, `сумма`, `сделкаId`, `операцияТип` | `IPayment`: `id`, `date`, `amount`, `dealId`, `operationType` |
 | **Поставщик** | `Поставщик` | `/api/suppliers`, `/api/suppliers/{id}` | `id`, `название`, `город`, `телефон` | `ISupplier`: `id`, `name`, `city`, `phone` |
 | **Номенклатура** | `Номенклатура`, `ЕдИзмерения` | `/api/nomenclature` (+ `quick-search`, `candidates`, `references`) | quick: `id`, `код`, `артикул`, `название`, `едИзм`, `ценаЗакупочная`, `ценаПродажная` | `INomenclatureQuick`: `id`, `code`, `article`, `name`, `unit`, `purchasePrice`, `salePrice` |
 | **Склад** | `Склад` | `/api/warehouses` | `id`, `название`, `псевдоним` | `IWarehouse`: `id`, `name`, `alias` |
@@ -32,3 +32,10 @@
 - В шаблонах Angular — только латиница (`{{ client.alias }}`): кириллица даёт `NG5002`.
 - Кириллические ключи JSON приходят в camelCase: `псевдоним`, `сделкаId`, `пределКредита`; маппинг в латиницу — в сервисах `apps/skladX01_v0/src/app/*/*.service.ts`.
 - Остатков на складе в API нет: `nomenclature` — это справочник товаров, не `stock`/`balance`.
+
+## 4. Возвраты и удаление
+
+- **Возврат товара** — накладная с `возврат: true` в `POST /api/clients/marks/{dealId}/products`: строки `Расход` пишутся с `Type = 6`, `Quantity < 0`, `Sum < 0`, номер с префиксом `В-`. Обычная накладная — `Type = 1`, префикс `О-`.
+- **Возврат денег** — платёж с `возврат: true` в `POST /api/clients/marks/{dealId}/payments`: в `Деньги` пишется `OperationType = 2` с положительной суммой; `vw_БалансСделки` уже вычитает такие строки из «Оплачено».
+- **Удаление ошибочного документа** — `DELETE /api/clients/marks/{dealId}/products/{id}` и `DELETE /api/clients/marks/{dealId}/payments/{id}`: жёсткое удаление с проверкой принадлежности сделке, строки накладной уходят каскадом (`FK_Расход_Накладная ON DELETE CASCADE`), в `AuditLog` пишется `Action = Delete`.
+- В UI режим возврата включается query-параметром `?mode=return` на страницах `invoice/new` и `payment/new`; возвраты показываются со знаком минус и не смешиваются с обычными документами.

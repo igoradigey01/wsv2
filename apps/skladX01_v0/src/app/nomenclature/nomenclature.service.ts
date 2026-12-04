@@ -105,6 +105,12 @@ export interface ICandidate {
   score: number;
 }
 
+/** Кандидаты по одной позиции документа (ответ POST candidates/batch). */
+export interface ICandidatesBatchItem {
+  query: string;
+  candidates: ICandidate[];
+}
+
 function mapQuick(raw: INomenclatureQuickApi): INomenclatureQuick {
   return {
     id: raw.id,
@@ -139,9 +145,50 @@ function mapCharacteristic(raw: ICharacteristicApi): ICharacteristic {
  *  • quickSearch — ввод с клавиатуры: SQL LIKE по Код/Артикул/Название, быстро;
  *  • candidates — распознанный текст/фото: вектор Ollama + Левенштейн.
  */
+export interface IEmbeddingsStatus {
+  enabled: boolean;
+  baseUrl: string;
+  model: string;
+  dimensions: number;
+  nodeAvailable: boolean;
+  total: number;
+  withVector: number;
+  stale: number;
+}
+
+export interface IEmbeddingsRebuildResult {
+  pending: number;
+  updated: number;
+  failed: number;
+  dimensions: number;
+}
+
+/** Последняя закупочная цена: приход у своего/другого поставщика или карточка. */
+export interface ILastPurchasePrice {
+  price: number | null;
+  date: string | null;
+  receiptNumber: string | null;
+  supplierId: number | null;
+  supplierName: string | null;
+  source: 'receipt' | 'card' | 'none';
+}
+
 @Injectable({ providedIn: 'root' })
 export class NomenclatureService {
   private readonly http = inject(HttpClient);
+
+  /** Состояние сервиса эмбеддингов: узел, размерность, покрытие векторами. */
+  embeddingsStatus(): Observable<IEmbeddingsStatus> {
+    return this.http.get<IEmbeddingsStatus>('/api/nomenclature/embeddings/status');
+  }
+
+  /** Пересобирает векторы номенклатуры (может занять время). */
+  rebuildEmbeddings(): Observable<IEmbeddingsRebuildResult> {
+    return this.http.post<IEmbeddingsRebuildResult>(
+      '/api/nomenclature/embeddings/rebuild',
+      {},
+    );
+  }
 
   quickSearch(query: string, limit = 15): Observable<INomenclatureQuick[]> {
     const params = new HttpParams().set('q', query).set('limit', limit);
@@ -151,11 +198,35 @@ export class NomenclatureService {
       .pipe(map((rows) => rows.map(mapQuick)));
   }
 
+  /** Последняя закупочная цена: свой поставщик → любой → карточка товара. */
+  lastPrice(id: number, supplierId: number | null): Observable<ILastPurchasePrice> {
+    const params =
+      supplierId === null
+        ? undefined
+        : new HttpParams().set('supplierId', supplierId);
+
+    return this.http.get<ILastPurchasePrice>(
+      `/api/nomenclature/${id}/last-price`,
+      { params },
+    );
+  }
+
   /** Векторные кандидаты для ручного выбора товара. */
   candidates(query: string, limit = 5): Observable<ICandidate[]> {
     const params = new HttpParams().set('q', query).set('limit', limit);
 
     return this.http.get<ICandidate[]>('/api/nomenclature/candidates', { params });
+  }
+
+  /**
+   * Кандидаты сразу для нескольких позиций: один запрос к API и один вызов
+   * эмбеддингов вместо N. Ответ — в том же порядке, что и запросы.
+   */
+  candidatesBatch(queries: string[], limit = 5): Observable<ICandidatesBatchItem[]> {
+    return this.http.post<ICandidatesBatchItem[]>(
+      '/api/nomenclature/candidates/batch',
+      { queries, limit },
+    );
   }
 
   /** Следующий свободный код вида НМ-00042. */

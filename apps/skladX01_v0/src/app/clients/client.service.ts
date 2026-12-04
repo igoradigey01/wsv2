@@ -38,13 +38,15 @@ export interface ICreateDealRequest {
   комментарий?: string;
 }
 
-/** Тело POST: приём денег от клиента по сделке. */
+/** Тело POST: приём или возврат денег клиента по сделке. */
 export interface ICreatePaymentRequest {
   дата: string;
   сумма: number;
   способОплаты: number;
   номерДокумента: string | null;
   комментарий: string | null;
+  /** true — возврат клиенту (OperationType = 2 на сервере). */
+  возврат: boolean;
 }
 
 export interface IClientQuery {
@@ -110,6 +112,7 @@ export function mapPayment(raw: IPaymentApi): IPayment {
     paymentMethod: raw.способОплаты ?? 1,
     documentNumber: raw.номерДокумента ?? null,
     comment: raw.комментарий ?? null,
+    operationType: raw.операцияТип ?? 1,
     edited: raw.изменялась ?? false,
   };
 }
@@ -233,5 +236,19 @@ export class ClientService {
     return this.http
       .post<IPaymentApi>(`${API}/marks/${dealId}/payments`, body)
       .pipe(map(mapPayment));
+  }
+
+  /** Удаляет ошибочную накладную вместе со строками (каскад на сервере). */
+  deleteInvoice(dealId: string, invoiceId: number): Observable<void> {
+    return this.http.delete<void>(
+      `${API}/marks/${dealId}/products/${invoiceId}`,
+    );
+  }
+
+  /** Удаляет ошибочно введённый платёж. */
+  deletePayment(dealId: string, paymentId: number): Observable<void> {
+    return this.http.delete<void>(
+      `${API}/marks/${dealId}/payments/${paymentId}`,
+    );
   }
 }

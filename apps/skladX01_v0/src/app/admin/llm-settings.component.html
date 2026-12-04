@@ -1,0 +1,269 @@
+<section class="llm-admin">
+  <header class="llm-admin__head">
+    <h1>
+      LLM
+      <app-help-icon title="Настройки LLM" [rows]="helpRows"></app-help-icon>
+    </h1>
+    <a class="llm-admin__link" routerLink="/admin/card">← Карточка товара</a>
+  </header>
+
+  <p class="llm-admin__status" [attr.data-state]="stateClass()">
+    <span class="llm-admin__dot" aria-hidden="true"></span>
+    <span>{{ stateText() }}</span>
+    @if (status(); as current) {
+      <span class="llm-admin__muted">
+        · локальная: {{ current.local.available ? 'доступна' : 'нет' }}
+        · интернет: {{ current.internet ? 'есть' : 'нет' }}
+      </span>
+    }
+  </p>
+
+  @if (loading()) {
+    <p class="llm-admin__state">Загрузка…</p>
+  }
+
+  <section class="llm-admin__card">
+    <h2>Локальная модель (Ollama)</h2>
+
+    <label class="llm-admin__check">
+      <input
+        type="checkbox"
+        [checked]="localEnabled()"
+        (change)="onLocalEnabled($event)"
+      />
+      Включена
+    </label>
+
+    <label class="llm-admin__field">
+      <span>Адрес</span>
+      <input
+        type="url"
+        [value]="localBaseUrl()"
+        (input)="onLocalBaseUrl($event)"
+        placeholder="http://10.42.0.100:11434"
+      />
+    </label>
+
+    <label class="llm-admin__field">
+      <span>Модель</span>
+      <input
+        type="text"
+        [value]="localModel()"
+        (input)="onLocalModel($event)"
+        placeholder="gemma4:e4b"
+      />
+    </label>
+
+    <label class="llm-admin__field">
+      <span>Таймаут, сек</span>
+      <input
+        type="number"
+        min="5"
+        max="300"
+        [value]="localTimeout()"
+        (input)="onLocalTimeout($event)"
+      />
+    </label>
+  </section>
+
+  <section class="llm-admin__card">
+    <h2>Эмбеддинги (bge-m3)</h2>
+
+    <label class="llm-admin__check">
+      <input
+        type="checkbox"
+        [checked]="embeddingsEnabled()"
+        (change)="onEmbeddingsEnabled($event)"
+      />
+      Включены
+    </label>
+
+    <label class="llm-admin__field">
+      <span>Адрес</span>
+      <input
+        type="url"
+        [value]="embeddingsBaseUrl()"
+        (input)="onEmbeddingsBaseUrl($event)"
+        placeholder="http://bge-m3:11434"
+      />
+    </label>
+
+    <label class="llm-admin__field">
+      <span>Модель</span>
+      <input
+        type="text"
+        [value]="embeddingsModel()"
+        (input)="onEmbeddingsModel($event)"
+        placeholder="bge-m3"
+      />
+    </label>
+
+    <label class="llm-admin__field">
+      <span>Таймаут, сек</span>
+      <input
+        type="number"
+        min="5"
+        max="300"
+        [value]="embeddingsTimeout()"
+        (input)="onEmbeddingsTimeout($event)"
+      />
+    </label>
+
+    <label class="llm-admin__field">
+      <span>Размерность</span>
+      <input
+        type="number"
+        min="256"
+        max="2000"
+        [value]="embeddingsDimensions()"
+        (input)="onEmbeddingsDimensions($event)"
+      />
+    </label>
+
+    <p class="llm-admin__hint">
+      Работает независимо от локальной модели: выключение генерации не отключает
+      векторный поиск.
+      @if (embeddingsStatus(); as vectors) {
+        <br />
+        <span class="llm-admin__muted">
+          Узел: {{ vectors.nodeAvailable ? 'доступен' : 'недоступен' }} ·
+          векторов: {{ vectors.withVector }} из {{ vectors.total }} ·
+          устарело: {{ vectors.stale }} · {{ vectors.dimensions }}D
+        </span>
+      }
+    </p>
+
+    <button
+      type="button"
+      [disabled]="rebuilding()"
+      (click)="rebuildEmbeddings()"
+    >
+      {{ rebuilding() ? 'Пересборка…' : 'Пересобрать векторы' }}
+    </button>
+  </section>
+
+  <section class="llm-admin__card">
+    <h2>Интернет / облако (DeepSeek)</h2>
+
+    <label class="llm-admin__check">
+      <input
+        type="checkbox"
+        [checked]="cloudEnabled()"
+        (change)="onCloudEnabled($event)"
+      />
+      Включено
+    </label>
+
+    <label class="llm-admin__field">
+      <span>Адрес (он же проверка интернета)</span>
+      <input
+        type="url"
+        [value]="cloudBaseUrl()"
+        (input)="onCloudBaseUrl($event)"
+        placeholder="https://api.deepseek.com"
+      />
+    </label>
+
+    <label class="llm-admin__field">
+      <span>Модель</span>
+      <input
+        type="text"
+        [value]="cloudModel()"
+        (input)="onCloudModel($event)"
+        placeholder="deepseek-flash"
+      />
+    </label>
+
+    <label class="llm-admin__field">
+      <span>Таймаут, сек</span>
+      <input
+        type="number"
+        min="5"
+        max="300"
+        [value]="cloudTimeout()"
+        (input)="onCloudTimeout($event)"
+      />
+    </label>
+
+    <label class="llm-admin__field">
+      <span>API-ключ</span>
+      <input
+        type="password"
+        autocomplete="new-password"
+        [value]="apiKey()"
+        (input)="onApiKey($event)"
+        [placeholder]="
+          hasApiKey()
+            ? 'ключ задан — введите новый, чтобы заменить'
+            : 'ключ не задан'
+        "
+      />
+    </label>
+
+    <p class="llm-admin__hint">
+      @if (hasApiKey()) {
+        Ключ сохранён. Пустое поле — ключ не изменится.
+      } @else {
+        Ключ не задан.
+      }
+      <button
+        type="button"
+        class="llm-admin__link-btn"
+        [disabled]="saving() || !hasApiKey()"
+        (click)="clearApiKey()"
+      >
+        Очистить ключ
+      </button>
+    </p>
+  </section>
+
+  <div class="llm-admin__actions">
+    <button type="button" class="llm-admin__primary" [disabled]="saving()" (click)="save()">
+      Сохранить
+    </button>
+    <button type="button" [disabled]="probing()" (click)="probe()">
+      Проверить связь
+    </button>
+  </div>
+
+  <p class="llm-admin__note">
+    Настройки сохраняются в <code>llm-settings.json</code> и применяются без
+    перезапуска SkladApi. Индикатор в шапке обновится автоматически.
+  </p>
+
+ <section class="llm-admin__help">
+  <h2>Справка</h2>
+  <p>
+    <strong>LLM</strong> — это два канала распознавания документов и умного поиска:
+    <strong>локальная модель</strong> (Ollama) и <strong>облако</strong> (DeepSeek).
+  </p>
+  <ul>
+    <li>
+      <strong>Локальная модель</strong> работает в локальной сети без интернета, но
+      требует запущенного сервера Ollama (например, на ks34, порт 11434) и
+      загруженной модели.
+    </li>
+    <li>
+      <strong>Облако</strong> используется как резерв, когда локальная модель
+      выключена или недоступна; для его работы нужны интернет и API-ключ.
+    </li>
+    <li>
+      <strong>Интернет</strong> проверяется по адресу облака (или по адресу по
+      умолчанию), чтобы индикатор в шапке всегда показывал реальную картину,
+      даже если само облако выключено.
+    </li>
+    <li>
+      Если <strong>оба канала</strong> выключены или недоступны, распознавание по
+      фото/голосу перестаёт работать, но клиенты, поставщики, склад и обычные
+      документы продолжают работать в штатном режиме.
+    </li>
+    <li>
+      <strong>Эмбеддинги</strong> — отдельный узел Ollama с моделью bge-m3 для
+      семантического поиска номенклатуры. Он не зависит от чекбокса локальной
+      модели: генерацию можно выключить, а векторный поиск оставить. При смене
+      модели или размерности нажмите «Пересобрать векторы».
+    </li>
+  </ul>
+</section>
+
+</section>

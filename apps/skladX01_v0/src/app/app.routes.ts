@@ -41,13 +41,13 @@ export const appRoutes: Route[] = [
     data: { title: 'Приход товара' },
   },
   {
-    path: 'nomenclature/quick-add',
+    path: 'suppliers/:id/payment/new',
     loadComponent: () =>
-      import('./nomenclature/nomenclature-quick-add.component').then(
-        (m) => m.NomenclatureQuickAddComponent,
+      import('./suppliers/payment-page.component').then(
+        (m) => m.SupplierPaymentPageComponent,
       ),
-    data: { title: 'Быстрый ввод позиции' },
-  },
+    data: { title: 'Выплата поставщику' },
+  },  
   {
     path: 'nomenclature/card',
     loadComponent: () =>
@@ -82,7 +82,7 @@ export const appRoutes: Route[] = [
       import('./nomenclature/admin-item-card.component').then(
         (m) => m.AdminItemCardComponent,
       ),
-    data: { title: 'Карточка товара' },
+    data: { title: 'Номенклатура' },
   },
   {
     path: 'admin/types',
@@ -107,6 +107,14 @@ export const appRoutes: Route[] = [
         (m) => m.ReferenceAdminComponent,
       ),
     data: { title: 'Вид номенклатуры', kind: 'kinds' },
+  },
+  {
+    path: 'admin/llm',
+    loadComponent: () =>
+      import('./admin/llm-settings.component').then(
+        (m) => m.LlmSettingsComponent,
+      ),
+    data: { title: 'LLM' },
   },
   { path: '**', redirectTo: 'clients' },
 ];

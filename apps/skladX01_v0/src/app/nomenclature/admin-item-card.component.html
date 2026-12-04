@@ -1,6 +1,6 @@
 <section class="admin-card">
   <header class="admin-card__head">
-    <h1>Карточка товара</h1>
+    <h1>Номенклатура</h1>
   </header>
 
   @if (error()) {
@@ -19,9 +19,11 @@
       (keyup.enter)="search()"
     />
 
-    <label>
+    <label class="filter-field" >
+       <span class="filter-title">
       Тип
       <app-help-icon title="Тип" [rows]="typeHelpRows()"></app-help-icon>
+      </span>
       <select [value]="typeId() ?? ''" (change)="onFilter('type', $event)">
         <option value="">— все —</option>
         @for (type of refs()?.types ?? []; track type.id) {
@@ -30,9 +32,11 @@
       </select>
     </label>
 
-    <label>
+    <label class="filter-field"> 
+      <span class="filter-title">
       Группа
       <app-help-icon title="Группа" [rows]="groupHelpRows"></app-help-icon>
+      </span>
       <select [value]="groupId() ?? ''" (change)="onFilter('group', $event)">
         <option value="">— все —</option>
         @for (group of refs()?.groups ?? []; track group.id) {
@@ -41,9 +45,11 @@
       </select>
     </label>
 
-    <label>
+    <label class="filter-field" > 
+      <span class="filter-title">
       Вид
       <app-help-icon title="Вид номенклатуры" [rows]="kindHelpRows"></app-help-icon>
+      </span>
       <select [value]="kindId() ?? ''" (change)="onFilter('kind', $event)">
         <option value="">— все —</option>
         @for (kind of refs()?.kinds ?? []; track kind.id) {

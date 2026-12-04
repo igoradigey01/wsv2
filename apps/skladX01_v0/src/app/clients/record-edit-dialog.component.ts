@@ -37,6 +37,12 @@ export interface IRecordSaved {
   amount: number;
 }
 
+/** Удалённый документ: карточка убирает строку и перечитывает итоги. */
+export interface IRecordDeleted {
+  kind: EditableRecordKind;
+  id: number | string;
+}
+
 /** Общая форма строки накладной и прихода. */
 interface IRowResult {
   id: number;
@@ -97,6 +103,7 @@ export class RecordEditDialogComponent implements OnInit, AfterViewInit {
   readonly amount = input(0);
 
   readonly saved = output<IRecordSaved>();
+  readonly deleted = output<IRecordDeleted>();
   readonly closed = output<void>();
 
   @ViewChild('firstTab')
@@ -110,6 +117,9 @@ export class RecordEditDialogComponent implements OnInit, AfterViewInit {
   readonly loadError = signal<string | null>(null);
   readonly saving = signal(false);
   readonly saveError = signal<string | null>(null);
+  readonly confirmingDelete = signal(false);
+  readonly deleting = signal(false);
+  readonly deleteError = signal<string | null>(null);
 
   readonly history = signal<IAuditEntry[]>([]);
   readonly historyLoading = signal(false);
@@ -129,10 +139,16 @@ export class RecordEditDialogComponent implements OnInit, AfterViewInit {
         this.rows().some(
           (row) =>
             !Number.isFinite(row.quantity) ||
-            row.quantity <= 0 ||
+            // Отрицательное количество допустимо: это строка возврата.
+            row.quantity === 0 ||
             !Number.isFinite(row.price) ||
             row.price < 0,
         )),
+  );
+
+  /** Удаление доступно и для документов клиента, и для документов поставщика. */
+  readonly canDelete = computed(
+    () => this.source() === 'client' || this.source() === 'supplier',
   );
 
   readonly paymentInvalid = computed(() => {
@@ -211,9 +227,71 @@ export class RecordEditDialogComponent implements OnInit, AfterViewInit {
   }
 
   close(): void {
-    if (!this.saving()) {
+    if (!this.saving() && !this.deleting()) {
       this.closed.emit();
     }
+  }
+
+  askDelete(): void {
+    this.deleteError.set(null);
+    this.confirmingDelete.set(true);
+  }
+
+  cancelDelete(): void {
+    this.confirmingDelete.set(false);
+  }
+
+  /** Удаляет ошибочную накладную или платёж после подтверждения. */
+  confirmDelete(): void {
+    if (this.deleting() || !this.canDelete()) {
+      return;
+    }
+
+    const kind = this.kind();
+    const source = this.source();
+    const rawId = this.recordId();
+
+    this.deleting.set(true);
+    this.deleteError.set(null);
+
+    let request$: Observable<void>;
+
+    if (source === 'supplier') {
+      request$ =
+        kind === 'payment'
+          ? this.supplierService.deletePayment(this.dealId(), Number(rawId))
+          : this.supplierService.deleteReceipt(this.dealId(), String(rawId));
+    } else {
+      request$ =
+        kind === 'payment'
+          ? this.clientService.deletePayment(this.dealId(), Number(rawId))
+          : this.clientService.deleteInvoice(this.dealId(), Number(rawId));
+    }
+
+    request$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.deleting.set(false);
+          this.toast.show(this.deleteToast(source, kind));
+          this.deleted.emit({ kind, id: rawId });
+          this.closed.emit();
+        },
+        error: () => {
+          this.deleting.set(false);
+          this.deleteError.set(
+            'Не удалось удалить документ. Проверьте SkladApi.',
+          );
+        },
+      });
+  }
+
+  private deleteToast(source: RecordSource, kind: EditableRecordKind): string {
+    if (source === 'supplier') {
+      return kind === 'payment' ? 'Выплата удалена.' : 'Приход удалён.';
+    }
+
+    return kind === 'payment' ? 'Платёж удалён.' : 'Накладная удалена.';
   }
 
   /** Клик по подложке закрывает окно, клик внутри — нет. */

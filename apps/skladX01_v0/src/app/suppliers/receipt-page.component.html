@@ -7,7 +7,7 @@
     <p class="state state--error">{{ error() }}</p>
   } @else if (supplier(); as s) {
     <header class="card">
-      <h1>Приход товара</h1>
+      <h1>{{ returnMode() ? 'Возврат поставщику' : 'Приход товара' }}</h1>
       <p class="muted">
         {{ s.name }}
         @if (s.city) {
@@ -307,8 +307,8 @@
                   }
                 }
 
-                @if (row.extra) {
-                  <span class="badge">нет в накладной</span>
+                @if (!row.productId && row.name.trim().length > 0) {
+                  <span class="badge">не сопоставлено</span>
                 }
                 @if (row.comment) {
                   <span class="row-comment">{{ row.comment }}</span>
@@ -332,6 +332,15 @@
                   [value]="row.price"
                   (input)="setRowPrice(row.id, $event)"
                 />
+                @if (row.priceHint) {
+                  <span
+                    class="price-hint"
+                    [class.price-hint--other]="row.priceSource === 'receipt-other'"
+                    [title]="row.priceHintTitle || ''"
+                  >
+                    {{ row.priceHint }}
+                  </span>
+                }
               </td>
               <td class="num" data-label="Сумма">
                 {{ row.qty * row.price | number: '1.2-2' }}
@@ -377,7 +386,7 @@
           [disabled]="saving()"
           (click)="save()"
         >
-          {{ saving() ? 'Сохранение…' : 'Сохранить' }}
+          {{ saving() ? 'Сохранение…' : (returnMode() ? 'Оформить возврат' : 'Сохранить') }}
         </button>
       </div>
     </section>

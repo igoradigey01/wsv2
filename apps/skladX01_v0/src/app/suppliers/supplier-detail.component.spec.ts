@@ -13,6 +13,10 @@ import {
 import { of } from 'rxjs';
 
 import { SupplierDetailComponent } from './supplier-detail.component';
+import type {
+  ISupplierDealApi,
+  ISupplierSummaryApi,
+} from './supplier.models';
 
 const SUPPLIER = {
   id: 2,
@@ -101,8 +105,8 @@ describe('SupplierDetailComponent', () => {
   });
 
   function flushSupplier(
-    summary: unknown = SUMMARY,
-    deals: unknown = DEALS,
+    summary: ISupplierSummaryApi = SUMMARY,
+    deals: ISupplierDealApi[] = DEALS,
   ): void {
     httpMock.expectOne('/api/suppliers/2').flush(SUPPLIER);
     httpMock.expectOne('/api/suppliers/2/summary').flush(summary);
@@ -135,8 +139,13 @@ describe('SupplierDetailComponent', () => {
     expect(fixture.componentInstance.productsTotal()).toBe(300);
     expect(fixture.componentInstance.paymentsTotal()).toBe(300);
 
+    // Кнопки «Принять товар»/«Выплатить» живут в блоках сделки, а не в шапке.
+    expect(
+      fixture.nativeElement.querySelector('header.card .toolbar'),
+    ).toBeNull();
+
     const receiptLink = fixture.nativeElement.querySelector(
-      'a[href="/suppliers/2/receipt/new"]',
+      'a[href="/suppliers/2/receipt/new?dealId=d2"]',
     );
     expect(receiptLink).toBeTruthy();
   });
@@ -300,6 +309,51 @@ describe('SupplierDetailComponent', () => {
 
     expect(element.querySelector('app-tabs')).toBeNull();
     expect(element.querySelectorAll('.blocks > section.block').length).toBe(3);
+  });
+
+  it('показывает возврат от поставщика со знаком минус', () => {
+    setup('2');
+    flushSupplier();
+
+    httpMock.expectOne('/api/suppliers/deals/d2/products').flush(PRODUCTS);
+    httpMock.expectOne('/api/suppliers/deals/d2/payments').flush([
+      {
+        id: 20,
+        дата: '2024-06-01T00:00:00',
+        сумма: 300,
+        сделкаId: 'd2',
+        операцияТип: 1,
+      },
+      {
+        id: 21,
+        дата: '2024-06-02T00:00:00',
+        сумма: 100,
+        сделкаId: 'd2',
+        операцияТип: 2,
+      },
+    ]);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+
+    expect(component.signedPaymentAmount(component.payments()[0])).toBe(-300);
+    expect(component.paymentsTotal()).toBe(-200);
+    expect(fixture.nativeElement.textContent).toContain('-300.00');
+  });
+
+  it('после удаления убирает строку и перечитывает итоги', () => {
+    setup('2');
+    flushSupplier();
+    flushLatestDealData();
+
+    fixture.componentInstance.applyDeleted({ kind: 'product', id: 'a1' });
+
+    expect(
+      fixture.componentInstance.products().map((product) => product.id),
+    ).toEqual(['a2']);
+
+    httpMock.expectOne('/api/suppliers/2/summary').flush(SUMMARY);
+    httpMock.expectOne('/api/suppliers/2/deals').flush(DEALS);
   });
 
   it('показывает «Поставщик не найден» при 404', () => {

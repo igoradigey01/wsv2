@@ -20,7 +20,12 @@ import { map } from 'rxjs/operators';
 
 import { QuickCreateItemComponent } from '../nomenclature/quick-create-item.component';
 import { NomenclatureService } from '../nomenclature/nomenclature.service';
-import type { ICandidate, INomenclatureQuick } from '../nomenclature/nomenclature.service';
+import type {
+  ICandidate,
+  ILastPurchasePrice,
+  INomenclatureQuick,
+} from '../nomenclature/nomenclature.service';
+import { formatDay } from '../shared/date-format';
 import { compressImage } from '../shared/image-compress';
 import { RecognitionService } from '../shared/recognition.service';
 import type { IRecognizedDocument } from '../shared/recognition.models';
@@ -40,8 +45,11 @@ export interface IReceiptRow {
   unit: string | null;
   qty: number;
   price: number;
-  /** Товар назван в голосе, но его нет в накладной. */
-  extra: boolean;
+  /** Откуда взялась цена: накладная, приход, карточка или ручной ввод. */
+  priceSource: 'document' | 'receipt' | 'receipt-other' | 'card' | 'manual' | null;
+  /** Подсказка под ценой: «приёмка П-123 от 12.11.2026» и т.п. */
+  priceHint: string | null;
+  priceHintTitle: string | null;
   /** Расхождение или комментарий приёмщика по позиции. */
   comment: string | null;
   suggestions: INomenclatureQuick[];
@@ -98,6 +106,9 @@ export class ReceiptPageComponent implements OnInit {
   readonly saving = signal(false);
   readonly saveError = signal<string | null>(null);
 
+  /** true — форма оформляет возврат товара поставщику (строки уйдут с минусом). */
+  readonly returnMode = signal(false);
+
   readonly rows = signal<IReceiptRow[]>([this.createRow(1)]);
   private readonly lastRowId = signal(1);
 
@@ -135,6 +146,9 @@ export class ReceiptPageComponent implements OnInit {
 
     this.supplierId.set(supplierId);
     this.dealId.set(this.route.snapshot.queryParamMap.get('dealId'));
+    this.returnMode.set(
+      this.route.snapshot.queryParamMap.get('mode') === 'return',
+    );
 
     forkJoin({
       supplier: this.supplierService.getSupplier(supplierId),
@@ -235,6 +249,7 @@ export class ReceiptPageComponent implements OnInit {
         дата: this.date() || null,
         комментарий: this.comment().trim() || null,
         строки,
+        возврат: this.returnMode(),
       })
       .pipe(
         finalize(() => this.saving.set(false)),
@@ -242,7 +257,9 @@ export class ReceiptPageComponent implements OnInit {
       )
       .subscribe({
         next: () => {
-          this.toast.show('Приход сохранён.');
+          this.toast.show(
+            this.returnMode() ? 'Возврат оформлен.' : 'Приход сохранён.',
+          );
           void this.router.navigate(['/suppliers', this.supplierId()]);
         },
         error: (error: unknown) => {
@@ -515,7 +532,6 @@ export class ReceiptPageComponent implements OnInit {
               productId: suggestion.id,
               name: suggestion.name,
               unit: suggestion.unit,
-              price: suggestion.purchasePrice ?? row.price,
               suggestions: [],
               suggestionsOpen: false,
               suggestionsLoading: false,
@@ -526,6 +542,10 @@ export class ReceiptPageComponent implements OnInit {
           : row,
       ),
     );
+
+    // Цена из накладной/ручная не перезаписывается; пустую заполняем
+    // последней закупкой, а при её отсутствии — ценой из карточки.
+    this.fillPrice(rowId, suggestion.id, suggestion.purchasePrice ?? null);
   }
 
   /** Выбор товара из векторных кандидатов (цена из накладной не меняется). */
@@ -552,6 +572,8 @@ export class ReceiptPageComponent implements OnInit {
           : item,
       ),
     );
+
+    this.fillPrice(rowId, candidate.id);
   }
 
   openQuickCreate(rowId: number): void {
@@ -600,8 +622,159 @@ export class ReceiptPageComponent implements OnInit {
     }
 
     this.rows.update((rows) =>
-      rows.map((row) => (row.id === id ? { ...row, price } : row)),
+      rows.map((row) =>
+        row.id === id
+          ? {
+              ...row,
+              price,
+              priceSource: 'manual',
+              priceHint: null,
+              priceHintTitle: null,
+            }
+          : row,
+      ),
     );
+  }
+
+  /**
+   * Подставляет последнюю закупочную цену, только если в строке ещё 0.
+   * Приоритет на сервере: свой поставщик → любой → карточка товара.
+   */
+  private fillPrice(
+    rowId: number,
+    productId: number,
+    cardPrice: number | null = null,
+  ): void {
+    const row = this.rows().find((item) => item.id === rowId);
+
+    if (!row || row.price > 0) {
+      return;
+    }
+
+    this.nomenclatureService
+      .lastPrice(productId, this.supplierId())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (price) => this.applyLastPrice(rowId, productId, price, cardPrice),
+        error: () => this.applyCardPrice(rowId, productId, cardPrice),
+      });
+  }
+
+  private applyLastPrice(
+    rowId: number,
+    productId: number,
+    result: ILastPurchasePrice,
+    cardPrice: number | null,
+  ): void {
+    const row = this.rows().find((item) => item.id === rowId);
+
+    // Пока шёл запрос, пользователь мог выбрать другой товар или ввести цену.
+    if (!row || row.productId !== productId || row.price > 0) {
+      return;
+    }
+
+    const price = result.price;
+
+    if (price !== null && price > 0) {
+      const other =
+        result.source === 'receipt' && result.supplierId !== this.supplierId();
+      const hint = this.priceHint(result, other);
+
+      this.rows.update((rows) =>
+        rows.map((item) =>
+          item.id === rowId
+            ? {
+                ...item,
+                price,
+                priceSource:
+                  result.source === 'card'
+                    ? 'card'
+                    : other
+                      ? 'receipt-other'
+                      : 'receipt',
+                priceHint: hint?.text ?? null,
+                priceHintTitle: hint?.title ?? null,
+              }
+            : item,
+        ),
+      );
+
+      return;
+    }
+
+    this.applyCardPrice(rowId, productId, cardPrice);
+  }
+
+  private applyCardPrice(
+    rowId: number,
+    productId: number,
+    cardPrice: number | null,
+  ): void {
+    if (cardPrice === null || cardPrice <= 0) {
+      return;
+    }
+
+    const row = this.rows().find((item) => item.id === rowId);
+
+    if (!row || row.productId !== productId || row.price > 0) {
+      return;
+    }
+
+    this.rows.update((rows) =>
+      rows.map((item) =>
+        item.id === rowId
+          ? {
+              ...item,
+              price: cardPrice,
+              priceSource: 'card',
+              priceHint: 'из карточки товара',
+              priceHintTitle: 'Закупочная цена из карточки номенклатуры',
+            }
+          : item,
+      ),
+    );
+  }
+
+  /** Текст и title подсказки под ценой; другой поставщик помечается ⚠. */
+  private priceHint(
+    result: ILastPurchasePrice,
+    otherSupplier: boolean,
+  ): { text: string; title: string } | null {
+    if (result.source === 'card') {
+      return {
+        text: 'из карточки товара',
+        title: 'Закупочная цена из карточки номенклатуры',
+      };
+    }
+
+    if (result.source !== 'receipt') {
+      return null;
+    }
+
+    const date = formatDay(result.date);
+    const receipt = [result.receiptNumber, date ? `от ${date}` : '']
+      .filter((part): part is string => Boolean(part))
+      .join(' ');
+
+    if (!receipt) {
+      return null;
+    }
+
+    const base = `приёмка ${receipt}`;
+
+    if (!otherSupplier) {
+      return {
+        text: base,
+        title: `Последняя приёмка у этого поставщика: ${receipt}`,
+      };
+    }
+
+    const supplier = result.supplierName ? ` — ${result.supplierName}` : '';
+
+    return {
+      text: `⚠ ${base}`,
+      title: `Внимание: цена из приёмки другого поставщика${supplier} (${receipt})`,
+    };
   }
 
   /**
@@ -631,7 +804,7 @@ export class ReceiptPageComponent implements OnInit {
       unit: item.unit,
       qty: item.qtyFact > 0 ? item.qtyFact : item.qtyDoc,
       price: item.price ?? 0,
-      extra: item.extra,
+      priceSource: item.price !== null && item.price > 0 ? 'document' : null,
       comment: item.comment,
     }));
 
@@ -666,7 +839,9 @@ export class ReceiptPageComponent implements OnInit {
         return 'Файл слишком большой: фото до 15 МБ.';
       case 502:
       case 504:
-        return 'Модель не ответила. Проверьте Ollama на ks34.';
+        return 'Модель не ответила. Проверьте настройки локальной модели или повторите позже.';
+      case 503:
+        return 'Распознавание отключено в настройках ИИ. Включите локальную модель или облако. Данные можно ввести вручную.';
       default:
         return 'Не удалось распознать накладную. Проверьте, что SkladApi запущен на http://localhost:5240.';
     }
@@ -691,7 +866,9 @@ export class ReceiptPageComponent implements OnInit {
       unit: null,
       qty: 1,
       price: 0,
-      extra: false,
+      priceSource: null,
+      priceHint: null,
+      priceHintTitle: null,
       comment: null,
       suggestions: [],
       suggestionsLoading: false,
@@ -736,11 +913,62 @@ export class ReceiptPageComponent implements OnInit {
 
   /** Для распознанных строк, где товар ещё не выбран, подбираем векторных кандидатов. */
   private loadCandidatesForUnmatched(rows: IReceiptRow[]): void {
-    for (const row of rows) {
-      if (row.productId === null && row.name.trim().length > 0) {
-        this.loadCandidates(row.id, row.name.trim());
-      }
+    const pendingRows = rows.filter(
+      (row) => row.productId === null && row.name.trim().length > 0,
+    );
+
+    if (pendingRows.length === 0) {
+      return;
     }
+
+    const pendingIds = new Set(pendingRows.map((row) => row.id));
+
+    this.rows.update((all) =>
+      all.map((row) =>
+        pendingIds.has(row.id) ? { ...row, candidatesLoading: true } : row,
+      ),
+    );
+
+    const queries = pendingRows.map((row) => row.name.trim());
+    const chunks: string[][] = [];
+
+    // API принимает не больше 100 позиций: крупный приход шлём пачками.
+    for (let index = 0; index < queries.length; index += 100) {
+      chunks.push(queries.slice(index, index + 100));
+    }
+
+    forkJoin(chunks.map((chunk) => this.nomenclatureService.candidatesBatch(chunk)))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (parts) => {
+          const byQuery = new Map<string, ICandidate[]>();
+
+          for (const part of parts) {
+            for (const item of part) {
+              byQuery.set(item.query, item.candidates);
+            }
+          }
+
+          this.rows.update((all) =>
+            all.map((row) =>
+              pendingIds.has(row.id)
+                ? {
+                    ...row,
+                    candidates: byQuery.get(row.name.trim()) ?? [],
+                    candidatesLoading: false,
+                  }
+                : row,
+            ),
+          );
+        },
+        error: () => {
+          this.rows.update((all) =>
+            all.map((row) =>
+              pendingIds.has(row.id) ? { ...row, candidatesLoading: false } : row,
+            ),
+          );
+        },
+      });
   }
 
   private loadCandidates(rowId: number, query: string): void {

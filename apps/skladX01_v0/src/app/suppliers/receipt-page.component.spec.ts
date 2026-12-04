@@ -149,11 +149,26 @@ describe('ReceiptPageComponent', () => {
     rows[0].click();
     fixture.detectChanges();
 
+    const lastPrice = httpMock.expectOne(
+      (request) => request.url === '/api/nomenclature/5/last-price',
+    );
+    expect(lastPrice.request.params.get('supplierId')).toBe('1');
+    lastPrice.flush({
+      price: 450,
+      date: null,
+      receiptNumber: null,
+      supplierId: null,
+      supplierName: null,
+      source: 'card',
+    });
+    fixture.detectChanges();
+
     const row = component.rows()[0];
     expect(row.productId).toBe(5);
     expect(row.name).toBe('Цемент М500');
     expect(row.unit).toBe('кг');
     expect(row.price).toBe(450);
+    expect(row.priceHint).toBe('из карточки товара');
     expect(row.suggestionsOpen).toBe(false);
   });
 
@@ -209,16 +224,19 @@ describe('ReceiptPageComponent', () => {
       ],
     });
 
-    // Для каждой распознанной строки страница запрашивает векторных кандидатов.
+    // Все распознанные строки уходят одним батчем.
     const candidates = httpMock.match(
-      (candidate) => candidate.url === '/api/nomenclature/candidates',
+      (candidate) => candidate.url === '/api/nomenclature/candidates/batch',
     );
-    expect(candidates.length).toBe(2);
-    expect(candidates[0].request.params.get('q')).toBe('Шайба цинк 10');
+    expect(candidates.length).toBe(1);
+    expect(candidates[0].request.body.queries).toEqual(['Шайба цинк 10', 'плёнка']);
     candidates[0].flush([
-      { id: 141, name: 'Шайба Цинк_10', price: 280, score: 99.2 },
+      {
+        query: 'Шайба цинк 10',
+        candidates: [{ id: 141, name: 'Шайба Цинк_10', price: 280, score: 99.2 }],
+      },
+      { query: 'плёнка', candidates: [] },
     ]);
-    candidates[1].flush([]);
 
     fixture.detectChanges();
 
@@ -232,7 +250,7 @@ describe('ReceiptPageComponent', () => {
     expect(rows[0].comment).toBe('приняли сто штук');
     expect(rows[0].candidates.length).toBe(1);
 
-    expect(rows[1].extra).toBe(true);
+    expect(rows[1].productId).toBeNull();
     expect(rows[1].qty).toBe(5);
     expect(rows[1].price).toBe(0);
     expect(rows[1].candidates.length).toBe(0);
@@ -240,7 +258,7 @@ describe('ReceiptPageComponent', () => {
     expect(component.comment()).toBe('№ 1042 от 19.11.2026');
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('нет в накладной');
+    expect(text).toContain('не сопоставлено');
     expect(text).toContain('Создать новую');
 
     // Итог распознавания показан в блоке фото, а он открыт вкладкой.
@@ -274,6 +292,9 @@ describe('ReceiptPageComponent', () => {
       'select.candidates',
     ) as HTMLSelectElement;
     expect(select).toBeTruthy();
+    expect(fixture.nativeElement.textContent as string).toContain(
+      'не сопоставлено',
+    );
 
     select.value = '141';
     select.dispatchEvent(new Event('change'));
@@ -284,6 +305,178 @@ describe('ReceiptPageComponent', () => {
     expect(row.name).toBe('Шайба Цинк_10');
     expect(row.price).toBe(12.5);
     expect(row.candidates.length).toBe(0);
+    expect(fixture.nativeElement.textContent as string).not.toContain(
+      'не сопоставлено',
+    );
+    // Цена из накладной не перезаписывается — запрос last-price не нужен.
+    httpMock.expectNone((request) => request.url.includes('/last-price'));
+  });
+
+  it('заполняет цену из прошлой приёмки своего поставщика', () => {
+    flushHeader();
+
+    const component = fixture.componentInstance;
+    component.rows.update((rows) =>
+      rows.map((row) =>
+        row.id === 1
+          ? {
+              ...row,
+              name: 'шайба цинк 10',
+              price: 0,
+              candidates: [
+                { id: 141, name: 'Шайба Цинк_10', price: 280, score: 99.2 },
+              ],
+            }
+          : row,
+      ),
+    );
+    fixture.detectChanges();
+
+    const select = fixture.nativeElement.querySelector(
+      'select.candidates',
+    ) as HTMLSelectElement;
+    select.value = '141';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const request = httpMock.expectOne(
+      (candidate) => candidate.url === '/api/nomenclature/141/last-price',
+    );
+    expect(request.request.params.get('supplierId')).toBe('1');
+    request.flush({
+      price: 3050,
+      date: '2026-11-22T00:00:00',
+      receiptNumber: 'П-ABC123',
+      supplierId: 1,
+      supplierName: 'Смоленск',
+      source: 'receipt',
+    });
+    fixture.detectChanges();
+
+    const row = component.rows()[0];
+    expect(row.price).toBe(3050);
+    expect(row.priceSource).toBe('receipt');
+    expect(row.priceHint).toBe('приёмка П-ABC123 от 22.11.2026');
+    expect(row.priceHintTitle).toBe(
+      'Последняя приёмка у этого поставщика: П-ABC123 от 22.11.2026',
+    );
+
+    const hint = fixture.nativeElement.querySelector(
+      '.price-hint',
+    ) as HTMLElement;
+    expect(hint.textContent?.trim()).toBe('приёмка П-ABC123 от 22.11.2026');
+    expect(hint.getAttribute('title')).toBe(
+      'Последняя приёмка у этого поставщика: П-ABC123 от 22.11.2026',
+    );
+
+    // Ручной ввод цены убирает подсказку источника.
+    component.setRowPrice(1, {
+      target: { value: '3100' },
+    } as unknown as Event);
+    expect(component.rows()[0].price).toBe(3100);
+    expect(component.rows()[0].priceSource).toBe('manual');
+    expect(component.rows()[0].priceHint).toBeNull();
+  });
+
+  it('помечает цену из приёмки другого поставщика', () => {
+    flushHeader();
+
+    const component = fixture.componentInstance;
+    component.rows.update((rows) =>
+      rows.map((row) =>
+        row.id === 1
+          ? {
+              ...row,
+              name: 'шайба цинк 10',
+              price: 0,
+              candidates: [
+                { id: 141, name: 'Шайба Цинк_10', price: 280, score: 99.2 },
+              ],
+            }
+          : row,
+      ),
+    );
+    fixture.detectChanges();
+
+    const select = fixture.nativeElement.querySelector(
+      'select.candidates',
+    ) as HTMLSelectElement;
+    select.value = '141';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne((candidate) => candidate.url === '/api/nomenclature/141/last-price')
+      .flush({
+        price: 2800,
+        date: '2026-11-22T00:00:00',
+        receiptNumber: 'П-ABC123',
+        supplierId: 6,
+        supplierName: 'ООО «Вектор»',
+        source: 'receipt',
+      });
+    fixture.detectChanges();
+
+    const row = component.rows()[0];
+    expect(row.price).toBe(2800);
+    expect(row.priceSource).toBe('receipt-other');
+    expect(row.priceHint).toBe('⚠ приёмка П-ABC123 от 22.11.2026');
+    expect(row.priceHintTitle).toBe(
+      'Внимание: цена из приёмки другого поставщика — ООО «Вектор» (П-ABC123 от 22.11.2026)',
+    );
+
+    const hint = fixture.nativeElement.querySelector(
+      '.price-hint',
+    ) as HTMLElement;
+    expect(hint.classList).toContain('price-hint--other');
+  });
+
+  it('подставляет цену из карточки, если приходов не было', () => {
+    flushHeader();
+
+    const component = fixture.componentInstance;
+    component.rows.update((rows) =>
+      rows.map((row) =>
+        row.id === 1
+          ? {
+              ...row,
+              name: 'шайба цинк 10',
+              price: 0,
+              candidates: [
+                { id: 141, name: 'Шайба Цинк_10', price: 280, score: 99.2 },
+              ],
+            }
+          : row,
+      ),
+    );
+    fixture.detectChanges();
+
+    const select = fixture.nativeElement.querySelector(
+      'select.candidates',
+    ) as HTMLSelectElement;
+    select.value = '141';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne((candidate) => candidate.url === '/api/nomenclature/141/last-price')
+      .flush({
+        price: 450,
+        date: null,
+        receiptNumber: null,
+        supplierId: null,
+        supplierName: null,
+        source: 'card',
+      });
+    fixture.detectChanges();
+
+    const row = component.rows()[0];
+    expect(row.price).toBe(450);
+    expect(row.priceSource).toBe('card');
+    expect(row.priceHint).toBe('из карточки товара');
+    expect(row.priceHintTitle).toBe(
+      'Закупочная цена из карточки номенклатуры',
+    );
   });
 
   it('не добавляет строку из позиции без наименования', () => {
@@ -331,7 +524,7 @@ describe('ReceiptPageComponent', () => {
     fixture.detectChanges();
 
     httpMock
-      .match((request) => request.url === '/api/nomenclature/candidates')
+      .match((request) => request.url === '/api/nomenclature/candidates/batch')
       .forEach((request) => request.flush([]));
 
     const rows = component.rows();
@@ -536,6 +729,17 @@ describe('ReceiptPageComponent', () => {
     );
     fixture.detectChanges();
 
+    httpMock
+      .expectOne((request) => request.url === '/api/nomenclature/9/last-price')
+      .flush({
+        price: 300,
+        date: null,
+        receiptNumber: null,
+        supplierId: null,
+        supplierName: null,
+        source: 'card',
+      });
+
     const row = component.rows()[0];
     expect(row.productId).toBe(9);
     expect(row.unit).toBe('т');
@@ -626,6 +830,7 @@ describe('ReceiptPageComponent', () => {
       дата: component.date(),
       комментарий: null,
       строки: [{ номенклатураId: 49, количество: 2, цена: 500 }],
+      возврат: false,
     });
 
     request.flush({
@@ -640,5 +845,83 @@ describe('ReceiptPageComponent', () => {
 
     expect(show).toHaveBeenCalledWith('Приход сохранён.');
     expect(navigate).toHaveBeenCalledWith(['/suppliers', 1]);
+  });
+});
+
+describe('ReceiptPageComponent в режиме возврата', () => {
+  let fixture: ComponentFixture<ReceiptPageComponent>;
+  let httpMock: HttpTestingController;
+  let router: Router;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [ReceiptPageComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({ id: '1' }),
+              queryParamMap: convertToParamMap({
+                dealId: 'd-1',
+                mode: 'return',
+              }),
+            },
+          },
+        },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(ReceiptPageComponent);
+    httpMock = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/suppliers/1').flush(SUPPLIER);
+    httpMock.expectOne('/api/warehouses').flush(WAREHOUSES);
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+  });
+
+  it('подписывает страницу и отправляет возврат', () => {
+    const component = fixture.componentInstance;
+    const toast = TestBed.inject(ToastService);
+    const show = jest.spyOn(toast, 'show');
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    expect(component.returnMode()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Возврат поставщику');
+
+    component.rows.update((rows) =>
+      rows.map((row) => ({ ...row, productId: 49, qty: 2, price: 500 })),
+    );
+
+    component.save();
+
+    const request = httpMock.expectOne('/api/suppliers/deals/d-1/receipts');
+    expect(request.request.body).toEqual({
+      дата: component.date(),
+      комментарий: null,
+      строки: [{ номенклатураId: 49, количество: 2, цена: 500 }],
+      возврат: true,
+    });
+
+    request.flush({
+      id: 'r1',
+      номер: 'ВП-ABC123',
+      дата: '2026-11-22T00:00:00',
+      сумма: -1000,
+      сделкаId: 'd-1',
+      auditId: 0,
+      изменялась: false,
+    });
+
+    expect(show).toHaveBeenCalledWith('Возврат оформлен.');
   });
 });

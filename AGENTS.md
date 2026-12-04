@@ -21,3 +21,13 @@
 - The `nx-generate` skill handles generator discovery internally - don't call nx_docs just to look up generator syntax
 
 <!-- nx configuration end-->
+
+## Приложение склада `apps/skladX01_v0`
+
+Рабочий UI склада (проект Nx `skladX01_v0`). Документация — [`README.md`](README.md).
+
+- API — через dev-прокси `/api` и `/hubs` → `http://localhost:5240`
+  (`apps/skladX01_v0/proxy.conf.json`).
+- Только standalone-компоненты и control flow `@if`/`@for` (CommonModule не подключён).
+- Кириллические JSON-ключи из API маппятся в латинские модели (в HTML — только латиница).
+- Команды: `npx nx run skladX01_v0:{lint,build,test,serve} --skip-nx-cache`.

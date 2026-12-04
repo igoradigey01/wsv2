@@ -56,6 +56,9 @@ export class PaymentPageComponent implements OnInit {
   readonly documentNumber = signal('');
   readonly comment = signal('');
 
+  /** true — форма оформляет возврат денег клиенту (OperationType = 2). */
+  readonly returnMode = signal(false);
+
   readonly saving = signal(false);
   readonly saveError = signal<string | null>(null);
 
@@ -73,6 +76,9 @@ export class PaymentPageComponent implements OnInit {
   ngOnInit(): void {
     const clientId = Number(this.route.snapshot.paramMap.get('id'));
     const dealId = this.route.snapshot.queryParamMap.get('dealId');
+    const mode = this.route.snapshot.queryParamMap.get('mode');
+
+    this.returnMode.set(mode === 'return');
 
     if (!Number.isFinite(clientId)) {
       this.loading.set(false);
@@ -190,6 +196,7 @@ export class PaymentPageComponent implements OnInit {
         способОплаты: this.paymentMethod(),
         номерДокумента: documentNumber || null,
         комментарий: comment || null,
+        возврат: this.returnMode(),
       })
       .pipe(
         finalize(() => this.saving.set(false)),
@@ -197,7 +204,9 @@ export class PaymentPageComponent implements OnInit {
       )
       .subscribe({
         next: () => {
-          this.toast.show('Деньги приняты.');
+          this.toast.show(
+            this.returnMode() ? 'Деньги возвращены.' : 'Деньги приняты.',
+          );
           void this.router.navigate(['/clients', clientId]);
         },
         error: (error: unknown) => {

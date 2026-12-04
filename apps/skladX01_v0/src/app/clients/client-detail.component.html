@@ -176,6 +176,13 @@
             >
               Выписать накладную
             </a>
+            <a
+              class="action action--ghost"
+              [routerLink]="['/clients', c.id, 'invoice', 'new']"
+              [queryParams]="{ dealId: mark.id, mode: 'return' }"
+            >
+              Оформить возврат
+            </a>
             <span class="muted">двойной клик по строке — редактировать</span>
           </div>
 
@@ -223,7 +230,7 @@
                     >
                       <td>{{ product.number }}</td>
                       <td>{{ product.date | date: 'dd.MM.yyyy' }}</td>
-                      <td class="num">
+                      <td class="num" [class.num--negative]="product.amount < 0">
                         {{ product.amount | number: '1.2-2' }}
                       </td>
                     </tr>
@@ -262,6 +269,13 @@
               [queryParams]="{ dealId: mark.id }"
             >
               Принять деньги
+            </a>
+            <a
+              class="action action--ghost"
+              [routerLink]="['/clients', c.id, 'payment', 'new']"
+              [queryParams]="{ dealId: mark.id, mode: 'return' }"
+            >
+              Вернуть деньги
             </a>
             <span class="muted">двойной клик по строке — редактировать</span>
           </div>
@@ -313,8 +327,11 @@
                       <td>{{ payment.date | date: 'dd.MM.yyyy' }}</td>
                       <td>{{ paymentMethodLabel(payment.paymentMethod) }}</td>
                       <td>{{ payment.documentNumber || '—' }}</td>
-                      <td class="num">
-                        {{ payment.amount | number: '1.2-2' }}
+                      <td
+                        class="num"
+                        [class.num--negative]="payment.operationType === 2"
+                      >
+                        {{ signedPaymentAmount(payment) | number: '1.2-2' }}
                       </td>
                       <td>{{ payment.comment || '—' }}</td>
                     </tr>
@@ -326,7 +343,10 @@
             <p class="total">
               <span>всего: {{ filteredPayments().length }}</span>
               <span>
-                Итого: <strong>{{ paymentsTotal() | number: '1.2-2' }}</strong>
+                Итого:
+                <strong [class.num--negative]="paymentsTotal() < 0">
+                  {{ paymentsTotal() | number: '1.2-2' }}
+                </strong>
               </span>
             </p>
           }
@@ -346,6 +366,7 @@
         [title]="edit.title"
         [amount]="edit.amount"
         (saved)="applySaved($event)"
+        (deleted)="applyDeleted($event)"
         (closed)="closeEditor()"
       />
     }

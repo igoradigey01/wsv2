@@ -28,6 +28,7 @@ import { formatDay } from '../shared/date-format';
 import { RecordEditDialogComponent } from './record-edit-dialog.component';
 import type {
   EditableRecordKind,
+  IRecordDeleted,
   IRecordSaved,
 } from './record-edit-dialog.component';
 
@@ -153,8 +154,19 @@ export class ClientDetailComponent implements OnInit {
   );
 
   readonly paymentsTotal = computed(() =>
-    this.filteredPayments().reduce((total, payment) => total + payment.amount, 0),
+    this.filteredPayments().reduce(
+      (total, payment) => total + this.signedPaymentAmount(payment),
+      0,
+    ),
   );
+
+  /**
+   * Сумма платежа со знаком: возврат (OperationType = 2) показывается
+   * и учитывается в итоге как отрицательный.
+   */
+  signedPaymentAmount(payment: IPayment): number {
+    return payment.operationType === 2 ? -payment.amount : payment.amount;
+  }
 
   /** Подпись способа оплаты: в БД лежит код 1–3. */
   paymentMethodLabel(method: number): string {
@@ -295,6 +307,21 @@ export class ClientDetailComponent implements OnInit {
         payments.map((payment) =>
           payment.id === saved.id ? { ...payment, amount: saved.amount } : payment,
         ),
+      );
+    }
+
+    this.refreshTotals();
+  }
+
+  /** После удаления убираем строку из списка и перечитываем итоги. */
+  applyDeleted(deleted: IRecordDeleted): void {
+    if (deleted.kind === 'product') {
+      this.products.update((products) =>
+        products.filter((product) => String(product.id) !== String(deleted.id)),
+      );
+    } else {
+      this.payments.update((payments) =>
+        payments.filter((payment) => String(payment.id) !== String(deleted.id)),
       );
     }
 
