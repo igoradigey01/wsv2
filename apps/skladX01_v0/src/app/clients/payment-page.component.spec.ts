@@ -10,6 +10,7 @@ import {
   provideRouter,
   Router,
 } from '@angular/router';
+import { PrintService } from '@wsv2/shared-feature-print';
 
 import { ToastService } from '../shared/toast.service';
 import { PaymentPageComponent } from './payment-page.component';
@@ -172,6 +173,100 @@ describe('PaymentPageComponent', () => {
     expect(show).toHaveBeenCalledWith('Деньги приняты.');
     expect(navigate).toHaveBeenCalledWith(['/clients', 7]);
     expect(component.saving()).toBe(false);
+  });
+
+  it('открывает предпросмотр кассового ордера после сохранения', () => {
+    setup('d1');
+    flushClientAndDeals();
+
+    const component = fixture.componentInstance;
+    const printService = TestBed.inject(PrintService);
+
+    component.setAmount({ target: { value: '1250,50' } } as unknown as Event);
+    component.setPrintAfterSave({
+      target: { checked: true },
+    } as unknown as Event);
+    fixture.detectChanges();
+
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    buttonByText('Принять деньги').click();
+
+    httpMock.expectOne('/api/clients/marks/d1/payments').flush({
+      id: 130,
+      дата: '2026-11-19T00:00:00',
+      сумма: 1250.5,
+      сделкаId: 'd1',
+      способОплаты: 1,
+      номерДокумента: 'ПКО-15',
+      операцияТип: 1,
+    });
+
+    const document = printService.job();
+    expect(document?.kind).toBe('cash-receipt');
+
+    if (document?.kind === 'cash-receipt') {
+      expect(document.number).toBe('ПКО-15');
+      expect(document.amount).toBe(1250.5);
+      expect(document.methodLabel).toBe('наличные');
+      expect(document.isReturn).toBe(false);
+    }
+  });
+
+  it('печатает расходный ордер при возврате денег', () => {
+    setup('d1', 'return');
+    flushClientAndDeals();
+
+    const component = fixture.componentInstance;
+    const printService = TestBed.inject(PrintService);
+
+    component.setAmount({ target: { value: '300' } } as unknown as Event);
+    component.setPrintAfterSave({
+      target: { checked: true },
+    } as unknown as Event);
+    fixture.detectChanges();
+
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    buttonByText('Вернуть деньги').click();
+
+    httpMock.expectOne('/api/clients/marks/d1/payments').flush({
+      id: 131,
+      дата: '2026-11-19T00:00:00',
+      сумма: 300,
+      сделкаId: 'd1',
+      способОплаты: 1,
+      операцияТип: 2,
+    });
+
+    const document = printService.job();
+    expect(document?.kind).toBe('cash-receipt');
+
+    if (document?.kind === 'cash-receipt') {
+      expect(document.isReturn).toBe(true);
+      expect(document.amount).toBe(300);
+    }
+  });
+
+  it('не открывает предпросмотр без чекбокса', () => {
+    setup('d1');
+    flushClientAndDeals();
+
+    const component = fixture.componentInstance;
+    const printService = TestBed.inject(PrintService);
+
+    component.setAmount({ target: { value: '100' } } as unknown as Event);
+    fixture.detectChanges();
+
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    buttonByText('Принять деньги').click();
+
+    httpMock.expectOne('/api/clients/marks/d1/payments').flush({
+      id: 132,
+      дата: '2026-11-19T00:00:00',
+      сумма: 100,
+      сделкаId: 'd1',
+    });
+
+    expect(printService.job()).toBeNull();
   });
 
   it('показывает текст ошибки сервера', () => {

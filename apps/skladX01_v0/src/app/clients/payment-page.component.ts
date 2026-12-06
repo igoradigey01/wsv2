@@ -11,11 +11,13 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { PrintService } from '@wsv2/shared-feature-print';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { ClientService } from './client.service';
-import type { IClient, IMark } from './client.models';
+import type { IClient, IMark, IPayment } from './client.models';
+import { toCashReceiptDocument } from './client-print.mapper';
 import { ToastService } from '../shared/toast.service';
 
 interface IPaymentMethodOption {
@@ -41,6 +43,7 @@ export class PaymentPageComponent implements OnInit {
   private readonly clientService = inject(ClientService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly printService = inject(PrintService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly clientId = signal<number | null>(null);
@@ -61,6 +64,9 @@ export class PaymentPageComponent implements OnInit {
 
   readonly saving = signal(false);
   readonly saveError = signal<string | null>(null);
+
+  /** Открыть предпросмотр кассового ордера сразу после сохранения. */
+  readonly printAfterSave = signal(false);
 
   readonly methods = PAYMENT_METHODS;
 
@@ -203,7 +209,8 @@ export class PaymentPageComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => {
+        next: (payment) => {
+          this.openPrintPreview(payment);
           this.toast.show(
             this.returnMode() ? 'Деньги возвращены.' : 'Деньги приняты.',
           );
@@ -213,6 +220,26 @@ export class PaymentPageComponent implements OnInit {
           this.saveError.set(this.describeSaveError(error));
         },
       });
+  }
+
+  /** После сохранения: при включённом чекбоксе открываем предпросмотр. */
+  private openPrintPreview(payment: IPayment): void {
+    if (!this.printAfterSave()) {
+      return;
+    }
+
+    const client = this.client();
+    const deal = this.deal();
+
+    if (!client || !deal) {
+      return;
+    }
+
+    this.printService.open(toCashReceiptDocument(client, deal, payment));
+  }
+
+  setPrintAfterSave(event: Event): void {
+    this.printAfterSave.set((event.target as HTMLInputElement).checked);
   }
 
   private describeSaveError(error: unknown): string {

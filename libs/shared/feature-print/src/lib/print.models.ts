@@ -5,6 +5,15 @@ export interface IPrintSupplier {
   phone: string | null;
 }
 
+/** Клиент, которому печатается документ. */
+export interface IPrintClient {
+  /** Псевдоним или название клиента. */
+  name: string;
+  fullName: string | null;
+  phone: string | null;
+  city: string | null;
+}
+
 /** Сделка, по которой печатается документ. */
 export interface IPrintDeal {
   id: string;
@@ -99,11 +108,86 @@ export interface IOperationsRegistryDocument {
   operations: IRegistryOperation[];
 }
 
+/** Расходная накладная / товарный чек для клиента. */
+export interface IGoodsIssueDocument {
+  kind: 'goods-issue';
+  number: string;
+  date: string;
+  client: IPrintClient;
+  deal: IPrintDeal;
+  rows: IPrintReceiptRow[];
+  total: number;
+  isReturn: boolean;
+}
+
+/** Приходный кассовый ордер (или расходный при возврате) для клиента. */
+export interface ICashReceiptDocument {
+  kind: 'cash-receipt';
+  number: string;
+  date: string;
+  client: IPrintClient;
+  deal: IPrintDeal;
+  amount: number;
+  method: number;
+  methodLabel: string;
+  documentNumber: string | null;
+  comment: string | null;
+  isReturn: boolean;
+}
+
+/** Отгрузка товара клиенту в акте сверки. */
+export interface IClientShipmentRecord {
+  number: string;
+  date: string;
+  amount: number;
+}
+
+/** Акт сверки с клиентом по сделке. */
+export interface IClientReconciliationDocument {
+  kind: 'client-reconciliation';
+  client: IPrintClient;
+  deal: IPrintDeal;
+  periodFrom: string | null;
+  periodTo: string | null;
+  shipped: number;
+  paid: number;
+  debt: number;
+  shipments: IClientShipmentRecord[];
+  payments: IReconciliationPayment[];
+}
+
+export type ClientRegistryOperationKind = 'shipment' | 'payment';
+
+export interface IClientRegistryOperation {
+  kind: ClientRegistryOperationKind;
+  date: string;
+  documentNumber: string;
+  description: string;
+  amount: number;
+}
+
+/** Реестр операций по сделке клиента. */
+export interface IClientOperationsRegistryDocument {
+  kind: 'client-operations-registry';
+  client: IPrintClient;
+  deal: IPrintDeal;
+  periodFrom: string | null;
+  periodTo: string | null;
+  shipped: number;
+  paid: number;
+  debt: number;
+  operations: IClientRegistryOperation[];
+}
+
 export type PrintDocument =
   | IGoodsReceiptDocument
   | IPaymentOrderDocument
   | IReconciliationDocument
-  | IOperationsRegistryDocument;
+  | IOperationsRegistryDocument
+  | IGoodsIssueDocument
+  | ICashReceiptDocument
+  | IClientReconciliationDocument
+  | IClientOperationsRegistryDocument;
 
 export type PrintDocumentKind = PrintDocument['kind'];
 
@@ -121,6 +205,18 @@ export function printDocumentTitle(document: PrintDocument): string {
     case 'reconciliation':
       return 'Акт сверки по сделке';
     case 'operations-registry':
+      return 'Реестр операций';
+    case 'goods-issue':
+      return document.isReturn
+        ? 'Возвратная накладная'
+        : 'Расходная накладная';
+    case 'cash-receipt':
+      return document.isReturn
+        ? 'Расходный кассовый ордер'
+        : 'Приходный кассовый ордер';
+    case 'client-reconciliation':
+      return 'Акт сверки с клиентом';
+    case 'client-operations-registry':
       return 'Реестр операций';
   }
 }

@@ -38,6 +38,18 @@
             @case ('operations-registry') {
               <app-operations-registry-print [document]="document" />
             }
+            @case ('goods-issue') {
+              <app-goods-issue-print [document]="document" />
+            }
+            @case ('cash-receipt') {
+              <app-cash-receipt-print [document]="document" />
+            }
+            @case ('client-reconciliation') {
+              <app-client-reconciliation-print [document]="document" />
+            }
+            @case ('client-operations-registry') {
+              <app-client-operations-registry-print [document]="document" />
+            }
           }
         </div>
       </div>

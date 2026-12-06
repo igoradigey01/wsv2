@@ -1,0 +1,142 @@
+@let doc = document();
+
+<article class="print-doc">
+  <header class="print-doc__head">
+    <div class="print-doc__org">
+      <strong>{{ doc.client.name }}</strong>
+      @if (doc.client.fullName) {
+        <span>{{ doc.client.fullName }}</span>
+      }
+      @if (doc.client.city) {
+        <span>{{ doc.client.city }}</span>
+      }
+      @if (doc.client.phone) {
+        <span>тел.: {{ doc.client.phone }}</span>
+      }
+    </div>
+
+    <div class="print-doc__title">
+      <h1>Акт сверки с клиентом</h1>
+      <p class="print-doc__subtitle">по сделке № {{ doc.deal.number }}</p>
+      <p class="print-doc__subtitle">
+        @if (doc.periodFrom && doc.periodTo) {
+          период: с {{ doc.periodFrom | date: 'dd.MM.yyyy' }} по
+          {{ doc.periodTo | date: 'dd.MM.yyyy' }}
+        } @else {
+          за весь период
+        }
+      </p>
+    </div>
+  </header>
+
+  <dl class="print-doc__meta">
+    <div class="print-doc__meta-item">
+      <dt>Клиент:</dt>
+      <dd>{{ doc.client.name }}</dd>
+    </div>
+    <div class="print-doc__meta-item">
+      <dt>Сделка:</dt>
+      <dd>№ {{ doc.deal.number }}</dd>
+    </div>
+    <div class="print-doc__meta-item">
+      <dt>Стороны:</dt>
+      <dd>{{ doc.client.name }} и Склад</dd>
+    </div>
+    <div class="print-doc__meta-item">
+      <dt>Операций:</dt>
+      <dd>{{ doc.shipments.length + doc.payments.length }}</dd>
+    </div>
+  </dl>
+
+  <div class="reconciliation-summary">
+    <div>
+      <span>Отпущено</span>
+      <strong>{{ doc.shipped | number: '1.2-2' }}</strong>
+    </div>
+    <div>
+      <span>Оплачено</span>
+      <strong>{{ doc.paid | number: '1.2-2' }}</strong>
+    </div>
+    <div>
+      <span>{{ debtLabel() }}</span>
+      <strong>{{ debtAmount() | number: '1.2-2' }}</strong>
+    </div>
+  </div>
+
+  <section class="print-doc__section">
+    <h2>Отгрузки товара</h2>
+    @if (doc.shipments.length === 0) {
+      <p class="print-doc__empty">Отгрузок по сделке нет.</p>
+    } @else {
+      <table class="print-table">
+        <thead>
+          <tr>
+            <th>№ документа</th>
+            <th>Дата</th>
+            <th class="num">Сумма</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (shipment of doc.shipments; track $index) {
+            <tr>
+              <td>{{ shipment.number }}</td>
+              <td>{{ shipment.date | date: 'dd.MM.yyyy' }}</td>
+              <td class="num">{{ shipment.amount | number: '1.2-2' }}</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="2">Итого отпущено</td>
+            <td class="num">{{ doc.shipped | number: '1.2-2' }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    }
+  </section>
+
+  <section class="print-doc__section">
+    <h2>Оплаты и возвраты</h2>
+    @if (doc.payments.length === 0) {
+      <p class="print-doc__empty">Оплат по сделке нет.</p>
+    } @else {
+      <table class="print-table">
+        <thead>
+          <tr>
+            <th>Дата</th>
+            <th>№ документа</th>
+            <th>Способ</th>
+            <th class="num">Сумма</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (payment of doc.payments; track $index) {
+            <tr>
+              <td>{{ payment.date | date: 'dd.MM.yyyy' }}</td>
+              <td>{{ payment.documentNumber || '—' }}</td>
+              <td>{{ payment.methodLabel }}</td>
+              <td class="num">{{ signedPayment(payment) | number: '1.2-2' }}</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3">Итого оплачено</td>
+            <td class="num">{{ doc.paid | number: '1.2-2' }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    }
+  </section>
+
+  <div class="print-doc__signatures">
+    <div class="print-doc__signature">
+      <span class="print-doc__signature-label">Клиент</span>
+      <span class="print-doc__line"></span>
+    </div>
+    <div class="print-doc__signature">
+      <span class="print-doc__signature-label">Склад</span>
+      <span class="print-doc__line"></span>
+    </div>
+  </div>
+</article>

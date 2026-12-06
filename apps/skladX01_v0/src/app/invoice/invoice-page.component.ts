@@ -15,11 +15,13 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { PrintService } from '@wsv2/shared-feature-print';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { ClientService } from '../clients/client.service';
 import type { IClient, IMark } from '../clients/client.models';
+import { toGoodsIssueDocument } from '../clients/client-print.mapper';
 import { QuickCreateItemComponent } from '../nomenclature/quick-create-item.component';
 import { NomenclatureService } from '../nomenclature/nomenclature.service';
 import type { INomenclatureQuick } from '../nomenclature/nomenclature.service';
@@ -30,7 +32,11 @@ import { TabsComponent } from '../shared/tabs.component';
 import { ToastService } from '../shared/toast.service';
 import { SpeechService } from '../shared/speech.service';
 import { InvoiceService } from './invoice.service';
-import type { ICandidate, ICreateInvoiceRow } from './invoice.service';
+import type {
+  ICandidate,
+  ICreateInvoiceRow,
+  ICreatedInvoiceApi,
+} from './invoice.service';
 
 export interface IInvoiceRow {
   id: number;
@@ -66,6 +72,7 @@ export class InvoicePageComponent implements OnInit {
   private readonly nomenclatureService = inject(NomenclatureService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly printService = inject(PrintService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly recognition = inject(RecognitionService);
   private readonly breakpoints = inject(BreakpointObserver);
@@ -104,6 +111,9 @@ export class InvoicePageComponent implements OnInit {
 
   readonly saving = signal(false);
   readonly saveError = signal<string | null>(null);
+
+  /** Открыть предпросмотр накладной сразу после успешного сохранения. */
+  readonly printAfterSave = signal(false);
 
   readonly rows = signal<IInvoiceRow[]>([this.createRow(1)]);
   private readonly lastRowId = signal(1);
@@ -272,7 +282,8 @@ export class InvoicePageComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => {
+        next: (created) => {
+          this.openPrintPreview(created, rows);
           this.toast.show(
             this.returnMode() ? 'Возврат оформлен.' : 'Накладная сохранена.',
           );
@@ -282,6 +293,46 @@ export class InvoicePageComponent implements OnInit {
           this.saveError.set(this.describeSaveError(error));
         },
       });
+  }
+
+  /** После сохранения: при включённом чекбоксе открываем предпросмотр. */
+  private openPrintPreview(
+    created: ICreatedInvoiceApi,
+    rows: IInvoiceRow[],
+  ): void {
+    if (!this.printAfterSave()) {
+      return;
+    }
+
+    const client = this.client();
+    const deal = this.deal();
+
+    if (!client || !deal) {
+      return;
+    }
+
+    this.printService.open(
+      toGoodsIssueDocument(
+        client,
+        deal,
+        {
+          number: created.номер,
+          date: created.дата,
+          isReturn: this.returnMode(),
+        },
+        rows.map((row) => ({
+          name: row.name,
+          unit: row.unit,
+          quantity: row.qty,
+          price: row.price,
+          amount: row.qty * row.price,
+        })),
+      ),
+    );
+  }
+
+  setPrintAfterSave(event: Event): void {
+    this.printAfterSave.set((event.target as HTMLInputElement).checked);
   }
 
   addRow(): void {

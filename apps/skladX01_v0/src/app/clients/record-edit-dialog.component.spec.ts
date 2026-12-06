@@ -581,8 +581,12 @@ describe('RecordEditDialogComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Отданные деньги');
   });
 
-  it('не показывает печать для документов клиента', () => {
+  it('показывает печать для документа клиента и просит карточку напечатать', () => {
     const fixture = setup('product');
+    const requested: Array<{ kind: string; id: number | string }> = [];
+    fixture.componentInstance.printRequested.subscribe((event) =>
+      requested.push(event),
+    );
 
     httpMock.expectOne('/api/clients/marks/d1/products/10/rows').flush([]);
     httpMock.expectOne('/api/audit/invoice/10?limit=50').flush([]);
@@ -594,7 +598,10 @@ describe('RecordEditDialogComponent', () => {
       ) as NodeListOf<HTMLButtonElement>,
     ).find((button) => button.textContent?.includes('Печать'));
 
-    expect(print).toBeUndefined();
+    expect(print).toBeTruthy();
+    print?.click();
+
+    expect(requested).toEqual([{ kind: 'product', id: 10 }]);
   });
 
   it('просит карточку напечатать приход поставщика', () => {

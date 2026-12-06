@@ -238,7 +238,7 @@ export class RecordEditDialogComponent implements OnInit, AfterViewInit {
     }
   }
 
-  /** Печать документа из окна редактирования (только для поставщика). */
+  /** Печать документа из окна редактирования (клиент и поставщик). */
   requestPrint(): void {
     this.printRequested.emit({
       kind: this.kind(),

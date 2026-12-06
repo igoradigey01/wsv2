@@ -122,6 +122,7 @@ export function mapInvoiceRow(raw: IInvoiceRowApi): IInvoiceRow {
     id: raw.id,
     nomenclatureId: raw.номенклатураId,
     name: raw.номенклатура,
+    unit: raw.единица?.trim() || null,
     quantity: raw.количество,
     price: raw.цена,
     amount: raw.сумма,

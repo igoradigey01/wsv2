@@ -11,6 +11,7 @@ import {
   provideRouter,
 } from '@angular/router';
 import { of } from 'rxjs';
+import { PrintService } from '@wsv2/shared-feature-print';
 
 import { ClientDetailComponent } from './client-detail.component';
 
@@ -604,5 +605,97 @@ describe('ClientDetailComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.payments()).toHaveLength(0);
+  });
+
+  it('печатает накладную по кнопке в строке товара', () => {
+    setup('7');
+    flushBase();
+
+    const printService = TestBed.inject(PrintService);
+    const component = fixture.componentInstance;
+
+    component.printInvoice(component.products()[0]);
+
+    httpMock
+      .expectOne('/api/clients/marks/d1/products/10/rows')
+      .flush([
+        {
+          id: 1,
+          номенклатураId: 5,
+          номенклатура: 'ДСП 16 мм',
+          единица: 'лист',
+          количество: 2,
+          цена: 50,
+          сумма: 100,
+        },
+      ]);
+
+    const document = printService.job();
+    expect(document?.kind).toBe('goods-issue');
+    expect(document?.client.name).toBe('Тестовый клиент');
+
+    if (document?.kind === 'goods-issue') {
+      expect(document.rows[0].unit).toBe('лист');
+      expect(document.total).toBe(100);
+      expect(document.isReturn).toBe(false);
+    }
+  });
+
+  it('печатает кассовый ордер по строке платежа', () => {
+    setup('7');
+    flushBase();
+
+    const printService = TestBed.inject(PrintService);
+    const component = fixture.componentInstance;
+
+    component.printPayment(component.payments()[0]);
+
+    const document = printService.job();
+    expect(document?.kind).toBe('cash-receipt');
+
+    if (document?.kind === 'cash-receipt') {
+      expect(document.client.name).toBe('Тестовый клиент');
+      expect(document.isReturn).toBe(false);
+    }
+  });
+
+  it('открывает акт сверки и реестр операций по сделке', () => {
+    setup('7');
+    flushBase();
+
+    const printService = TestBed.inject(PrintService);
+    const component = fixture.componentInstance;
+
+    component.printReconciliation();
+    expect(printService.job()?.kind).toBe('client-reconciliation');
+
+    component.printRegistry();
+    expect(printService.job()?.kind).toBe('client-operations-registry');
+  });
+
+  it('печатает документ, выбранный в окне редактирования', () => {
+    setup('7');
+    flushBase();
+
+    const printService = TestBed.inject(PrintService);
+    const component = fixture.componentInstance;
+
+    component.printFromEditor({ kind: 'payment', id: 20 });
+
+    expect(printService.job()?.kind).toBe('cash-receipt');
+  });
+
+  it('двойной клик по кнопке печати не открывает редактор', () => {
+    setup('7');
+    flushBase();
+
+    const button = fixture.nativeElement.querySelector(
+      '.print-icon-btn',
+    ) as HTMLButtonElement;
+
+    button.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.editing()).toBeNull();
   });
 });
