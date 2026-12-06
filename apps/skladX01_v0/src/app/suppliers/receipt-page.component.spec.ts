@@ -10,6 +10,7 @@ import {
   provideRouter,
   Router,
 } from '@angular/router';
+import { PrintService } from '@wsv2/shared-feature-print';
 
 import { ReceiptPageComponent } from './receipt-page.component';
 import { ToastService } from '../shared/toast.service';
@@ -24,6 +25,11 @@ const SUPPLIER = {
 const WAREHOUSES = [
   { id: 1, название: 'Основной', псевдоним: 'осн' },
   { id: 2, название: 'Ангар', псевдоним: 'анг' },
+];
+
+const DEALS = [
+  { id: 'd-1', номер: 'P-000001', долг: 0 },
+  { id: 'd-2', номер: 'P-000002', долг: 0 },
 ];
 
 describe('ReceiptPageComponent', () => {
@@ -59,6 +65,7 @@ describe('ReceiptPageComponent', () => {
   function flushHeader(): void {
     httpMock.expectOne('/api/suppliers/1').flush(SUPPLIER);
     httpMock.expectOne('/api/warehouses').flush(WAREHOUSES);
+    httpMock.expectOne('/api/suppliers/1/deals').flush(DEALS);
     fixture.detectChanges();
   }
 
@@ -846,6 +853,62 @@ describe('ReceiptPageComponent', () => {
     expect(show).toHaveBeenCalledWith('Приход сохранён.');
     expect(navigate).toHaveBeenCalledWith(['/suppliers', 1]);
   });
+
+  it('открывает предпросмотр накладной после сохранения', () => {
+    flushHeader();
+
+    const component = fixture.componentInstance;
+    const printService = TestBed.inject(PrintService);
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    component.dealId.set('d-1');
+    component.deal.set({
+      id: 'd-1',
+      number: 'P-000001',
+      debt: 0,
+      comment: null,
+    });
+    component.rows.update((rows) =>
+      rows.map((row) => ({
+        ...row,
+        productId: 49,
+        name: 'Цемент М500',
+        unit: 'кг',
+        qty: 2,
+        price: 500,
+      })),
+    );
+
+    const checkbox = fixture.nativeElement.querySelector(
+      '.print-after input',
+    ) as HTMLInputElement;
+    checkbox.click();
+    fixture.detectChanges();
+
+    expect(component.printAfterSave()).toBe(true);
+
+    component.save();
+
+    httpMock.expectOne('/api/suppliers/deals/d-1/receipts').flush({
+      id: 'r1',
+      номер: 'П-ABC123',
+      дата: '2026-11-22T00:00:00',
+      сумма: 1000,
+      сделкаId: 'd-1',
+      auditId: 0,
+      изменялась: false,
+    });
+    fixture.detectChanges();
+
+    const job = printService.job();
+    expect(job?.kind).toBe('goods-receipt');
+    if (job?.kind === 'goods-receipt') {
+      expect(job.number).toBe('П-ABC123');
+      expect(job.deal.number).toBe('P-000001');
+      expect(job.rows[0].unit).toBe('кг');
+      expect(job.total).toBe(1000);
+    }
+  });
 });
 
 describe('ReceiptPageComponent в режиме возврата', () => {
@@ -882,6 +945,7 @@ describe('ReceiptPageComponent в режиме возврата', () => {
 
     httpMock.expectOne('/api/suppliers/1').flush(SUPPLIER);
     httpMock.expectOne('/api/warehouses').flush(WAREHOUSES);
+    httpMock.expectOne('/api/suppliers/1/deals').flush(DEALS);
     fixture.detectChanges();
   });
 

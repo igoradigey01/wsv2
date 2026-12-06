@@ -1,0 +1,139 @@
+@let doc = document();
+
+<article class="print-doc">
+  <header class="print-doc__head">
+    <div class="print-doc__org">
+      <strong>{{ doc.supplier.name }}</strong>
+      @if (doc.supplier.city) {
+        <span>{{ doc.supplier.city }}</span>
+      }
+      @if (doc.supplier.phone) {
+        <span>тел.: {{ doc.supplier.phone }}</span>
+      }
+    </div>
+
+    <div class="print-doc__title">
+      <h1>Акт сверки взаимных расчётов</h1>
+      <p class="print-doc__subtitle">по сделке № {{ doc.deal.number }}</p>
+      <p class="print-doc__subtitle">
+        @if (doc.periodFrom && doc.periodTo) {
+          период: с {{ doc.periodFrom | date: 'dd.MM.yyyy' }} по
+          {{ doc.periodTo | date: 'dd.MM.yyyy' }}
+        } @else {
+          за весь период
+        }
+      </p>
+    </div>
+  </header>
+
+  <dl class="print-doc__meta">
+    <div class="print-doc__meta-item">
+      <dt>Поставщик:</dt>
+      <dd>{{ doc.supplier.name }}</dd>
+    </div>
+    <div class="print-doc__meta-item">
+      <dt>Сделка:</dt>
+      <dd>№ {{ doc.deal.number }}</dd>
+    </div>
+    <div class="print-doc__meta-item">
+      <dt>Стороны:</dt>
+      <dd>{{ doc.supplier.name }} и Склад</dd>
+    </div>
+    <div class="print-doc__meta-item">
+      <dt>Операций:</dt>
+      <dd>{{ doc.receipts.length + doc.payments.length }}</dd>
+    </div>
+  </dl>
+
+  <div class="reconciliation-summary">
+    <div>
+      <span>Получено</span>
+      <strong>{{ doc.received | number: '1.2-2' }}</strong>
+    </div>
+    <div>
+      <span>Отдано</span>
+      <strong>{{ doc.paid | number: '1.2-2' }}</strong>
+    </div>
+    <div>
+      <span>Долг</span>
+      <strong>{{ doc.debt | number: '1.2-2' }}</strong>
+    </div>
+  </div>
+
+  <section class="print-doc__section">
+    <h2>Приходы товара</h2>
+    @if (doc.receipts.length === 0) {
+      <p class="print-doc__empty">Приходов по сделке нет.</p>
+    } @else {
+      <table class="print-table">
+        <thead>
+          <tr>
+            <th>№ документа</th>
+            <th>Дата</th>
+            <th class="num">Сумма</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (receipt of doc.receipts; track $index) {
+            <tr>
+              <td>{{ receipt.number }}</td>
+              <td>{{ receipt.date | date: 'dd.MM.yyyy' }}</td>
+              <td class="num">{{ receipt.amount | number: '1.2-2' }}</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="2">Итого получено</td>
+            <td class="num">{{ doc.received | number: '1.2-2' }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    }
+  </section>
+
+  <section class="print-doc__section">
+    <h2>Выплаты и возвраты</h2>
+    @if (doc.payments.length === 0) {
+      <p class="print-doc__empty">Выплат по сделке нет.</p>
+    } @else {
+      <table class="print-table">
+        <thead>
+          <tr>
+            <th>Дата</th>
+            <th>№ документа</th>
+            <th>Способ</th>
+            <th class="num">Сумма</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (payment of doc.payments; track $index) {
+            <tr>
+              <td>{{ payment.date | date: 'dd.MM.yyyy' }}</td>
+              <td>{{ payment.documentNumber || '—' }}</td>
+              <td>{{ payment.methodLabel }}</td>
+              <td class="num">{{ signedPayment(payment) | number: '1.2-2' }}</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3">Итого отдано</td>
+            <td class="num">{{ doc.paid | number: '1.2-2' }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    }
+  </section>
+
+  <div class="print-doc__signatures">
+    <div class="print-doc__signature">
+      <span class="print-doc__signature-label">Поставщик</span>
+      <span class="print-doc__line"></span>
+    </div>
+    <div class="print-doc__signature">
+      <span class="print-doc__signature-label">Склад</span>
+      <span class="print-doc__line"></span>
+    </div>
+  </div>
+</article>

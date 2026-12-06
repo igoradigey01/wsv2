@@ -1,0 +1,91 @@
+@let doc = document();
+
+<article class="print-doc">
+  <header class="print-doc__head">
+    <div class="print-doc__org">
+      <strong>{{ doc.supplier.name }}</strong>
+      @if (doc.supplier.city) {
+        <span>{{ doc.supplier.city }}</span>
+      }
+      @if (doc.supplier.phone) {
+        <span>тел.: {{ doc.supplier.phone }}</span>
+      }
+    </div>
+
+    <div class="print-doc__title">
+      <h1>{{ doc.isReturn ? 'Возвратная накладная' : 'Приходная накладная' }}</h1>
+      <p class="print-doc__subtitle">
+        № {{ doc.number }} от {{ doc.date | date: 'dd.MM.yyyy' }}
+      </p>
+      @if (doc.isReturn) {
+        <p class="print-doc__note">Возврат поставщику</p>
+      }
+    </div>
+  </header>
+
+  <dl class="print-doc__meta">
+    <div class="print-doc__meta-item">
+      <dt>Поставщик:</dt>
+      <dd>{{ doc.supplier.name }}</dd>
+    </div>
+    <div class="print-doc__meta-item">
+      <dt>Сделка:</dt>
+      <dd>№ {{ doc.deal.number }}</dd>
+    </div>
+    <div class="print-doc__meta-item">
+      <dt>Дата:</dt>
+      <dd>{{ doc.date | date: 'dd.MM.yyyy' }}</dd>
+    </div>
+    <div class="print-doc__meta-item">
+      <dt>Позиций:</dt>
+      <dd>{{ doc.rows.length }}</dd>
+    </div>
+  </dl>
+
+  <table class="print-table">
+    <thead>
+      <tr>
+        <th class="num">№</th>
+        <th>Наименование</th>
+        <th>Ед. изм.</th>
+        <th class="num">Кол-во</th>
+        <th class="num">Цена</th>
+        <th class="num">Сумма</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of doc.rows; track $index) {
+        <tr>
+          <td class="num">{{ $index + 1 }}</td>
+          <td>{{ row.name }}</td>
+          <td>{{ row.unit || '—' }}</td>
+          <td class="num">{{ row.quantity | number: '1.0-3' }}</td>
+          <td class="num">{{ row.price | number: '1.2-2' }}</td>
+          <td class="num">{{ row.amount | number: '1.2-2' }}</td>
+        </tr>
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="5">Итого</td>
+        <td class="num">{{ doc.total | number: '1.2-2' }}</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <p class="print-doc__total">
+    Всего наименований: {{ doc.rows.length }}, на сумму
+    {{ doc.total | number: '1.2-2' }} руб.
+  </p>
+
+  <div class="print-doc__signatures">
+    <div class="print-doc__signature">
+      <span class="print-doc__signature-label">Сдал</span>
+      <span class="print-doc__line"></span>
+    </div>
+    <div class="print-doc__signature">
+      <span class="print-doc__signature-label">Принял</span>
+      <span class="print-doc__line"></span>
+    </div>
+  </div>
+</article>

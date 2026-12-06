@@ -11,11 +11,17 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { PrintService } from '@wsv2/shared-feature-print';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { SupplierService } from './supplier.service';
-import type { ISupplier, ISupplierDeal } from './supplier.models';
+import type {
+  ISupplier,
+  ISupplierDeal,
+  ISupplierPayment,
+} from './supplier.models';
+import { toPaymentOrderDocument } from './supplier-print.mapper';
 import { ToastService } from '../shared/toast.service';
 
 interface IPaymentMethodOption {
@@ -39,6 +45,7 @@ const PAYMENT_METHODS: IPaymentMethodOption[] = [
 export class SupplierPaymentPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly supplierService = inject(SupplierService);
+  private readonly printService = inject(PrintService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -61,6 +68,9 @@ export class SupplierPaymentPageComponent implements OnInit {
 
   readonly saving = signal(false);
   readonly saveError = signal<string | null>(null);
+
+  /** Открыть предпросмотр ордера сразу после успешного сохранения. */
+  readonly printAfterSave = signal(false);
 
   readonly methods = PAYMENT_METHODS;
 
@@ -205,7 +215,8 @@ export class SupplierPaymentPageComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => {
+        next: (payment) => {
+          this.openPrintPreview(payment);
           this.toast.show(
             this.returnMode()
               ? 'Возврат от поставщика принят.'
@@ -217,6 +228,29 @@ export class SupplierPaymentPageComponent implements OnInit {
           this.saveError.set(this.describeSaveError(error));
         },
       });
+  }
+
+  private openPrintPreview(payment: ISupplierPayment): void {
+    if (!this.printAfterSave()) {
+      return;
+    }
+
+    const supplier = this.supplier();
+    const deal = this.deal();
+
+    if (!supplier || !deal) {
+      return;
+    }
+
+    this.printService.open(
+      toPaymentOrderDocument(supplier, deal, payment),
+    );
+  }
+
+  setPrintAfterSave(event: Event): void {
+    this.printAfterSave.set(
+      (event.target as HTMLInputElement).checked,
+    );
   }
 
   private describeSaveError(error: unknown): string {

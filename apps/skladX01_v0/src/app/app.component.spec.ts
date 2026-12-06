@@ -62,4 +62,19 @@ describe('AppComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
     expect(indicator).not.toBeNull();
   });
+
+  it('держит хост предпросмотра печати рядом с роутером', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne((request) => request.url.endsWith('/api/llm/status'))
+      .flush(STATUS);
+
+    const host = (fixture.nativeElement as HTMLElement).querySelector(
+      'app-print-preview',
+    );
+
+    expect(host).not.toBeNull();
+  });
 });

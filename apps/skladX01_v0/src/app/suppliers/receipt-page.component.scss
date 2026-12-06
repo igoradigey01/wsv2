@@ -299,7 +299,7 @@ textarea {
   border-radius: 999px;
   background: var(--c-warning-soft, #fff4d6);
   color: var(--c-warning-strong, #8a6100);
-  font-size: 0.75rem;
+  font-size: .75rem;
 }
 
 .row-comment {
@@ -316,7 +316,6 @@ textarea {
   border: 1px solid var(--c-input-border);
   border-radius: 4px;
   font: inherit;
-  background: var(--c-surface);
 }
 
 .link-create {

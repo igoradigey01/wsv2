@@ -121,6 +121,7 @@ export function mapReceiptRow(raw: IReceiptRowApi): IReceiptRow {
     id: raw.id,
     nomenclatureId: raw.номенклатураId,
     name: raw.номенклатура,
+    unit: raw.единица ?? '',
     quantity: raw.количество,
     price: raw.цена,
     amount: raw.сумма,

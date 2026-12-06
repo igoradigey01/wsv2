@@ -373,6 +373,14 @@
       }
 
       <div class="actions">
+        <label class="print-after">
+          <input
+            type="checkbox"
+            [checked]="printAfterSave()"
+            (change)="setPrintAfterSave($event)"
+          />
+          <span>Распечатать после сохранения</span>
+        </label>
         <button
           type="button"
           class="action action--ghost"

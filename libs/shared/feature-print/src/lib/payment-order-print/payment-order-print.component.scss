@@ -1,0 +1,21 @@
+@use '../print-doc' as *;
+
+.payment-amount {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+  margin: 1rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--c-print-line);
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.payment-amount dt {
+  color: var(--c-print-muted);
+}
+
+.payment-amount dd {
+  margin: 0;
+  font-weight: 600;
+}

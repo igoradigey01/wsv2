@@ -580,4 +580,67 @@ describe('RecordEditDialogComponent', () => {
     expect(saved).toEqual([{ kind: 'payment', id: 20, amount: 750 }]);
     expect(fixture.nativeElement.textContent).toContain('Отданные деньги');
   });
+
+  it('не показывает печать для документов клиента', () => {
+    const fixture = setup('product');
+
+    httpMock.expectOne('/api/clients/marks/d1/products/10/rows').flush([]);
+    httpMock.expectOne('/api/audit/invoice/10?limit=50').flush([]);
+    fixture.detectChanges();
+
+    const print = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        'button',
+      ) as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Печать'));
+
+    expect(print).toBeUndefined();
+  });
+
+  it('просит карточку напечатать приход поставщика', () => {
+    const fixture = setupSupplier('product');
+    const requested: Array<{ kind: string; id: number | string }> = [];
+    fixture.componentInstance.printRequested.subscribe((event) =>
+      requested.push(event),
+    );
+
+    httpMock
+      .expectOne('/api/suppliers/deals/d1/receipts/r1/rows')
+      .flush([]);
+    httpMock.expectOne('/api/audit/supplier-invoice/294?limit=50').flush([]);
+    fixture.detectChanges();
+
+    const print = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        'button',
+      ) as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Печать'));
+
+    expect(print).toBeTruthy();
+    print?.click();
+
+    expect(requested).toEqual([{ kind: 'product', id: 'r1' }]);
+  });
+
+  it('просит карточку напечатать выплату поставщику', () => {
+    const fixture = setupSupplier('payment', 1000);
+    const requested: Array<{ kind: string; id: number | string }> = [];
+    fixture.componentInstance.printRequested.subscribe((event) =>
+      requested.push(event),
+    );
+
+    httpMock.expectOne('/api/audit/supplier-payment/20?limit=50').flush([]);
+    fixture.detectChanges();
+
+    const print = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        'button',
+      ) as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Печать'));
+
+    expect(print).toBeTruthy();
+    print?.click();
+
+    expect(requested).toEqual([{ kind: 'payment', id: 20 }]);
+  });
 });

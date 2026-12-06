@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { PrintService } from '@wsv2/shared-feature-print';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -33,8 +34,16 @@ import { SpeechService } from '../shared/speech.service';
 import { TabsComponent } from '../shared/tabs.component';
 import { ToastService } from '../shared/toast.service';
 import { SupplierService } from './supplier.service';
-import type { ICreateReceiptRow } from './supplier.service';
-import type { ISupplier, IWarehouse } from './supplier.models';
+import type {
+  ICreatedReceiptApi,
+  ICreateReceiptRow,
+} from './supplier.service';
+import type {
+  ISupplier,
+  ISupplierDeal,
+  IWarehouse,
+} from './supplier.models';
+import { toGoodsReceiptDocument } from './supplier-print.mapper';
 
 export interface IReceiptRow {
   id: number;
@@ -75,6 +84,7 @@ export class ReceiptPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly supplierService = inject(SupplierService);
+  private readonly printService = inject(PrintService);
   private readonly toast = inject(ToastService);
   private readonly nomenclatureService = inject(NomenclatureService);
   private readonly recognition = inject(RecognitionService);
@@ -92,6 +102,7 @@ export class ReceiptPageComponent implements OnInit {
 
   readonly supplierId = signal<number | null>(null);
   readonly supplier = signal<ISupplier | null>(null);
+  readonly deal = signal<ISupplierDeal | null>(null);
   readonly warehouses = signal<IWarehouse[]>([]);
   readonly warehouseId = signal<number | null>(null);
 
@@ -105,6 +116,9 @@ export class ReceiptPageComponent implements OnInit {
   readonly dealId = signal<string | null>(null);
   readonly saving = signal(false);
   readonly saveError = signal<string | null>(null);
+
+  /** Открыть предпросмотр накладной сразу после успешного сохранения. */
+  readonly printAfterSave = signal(false);
 
   /** true — форма оформляет возврат товара поставщику (строки уйдут с минусом). */
   readonly returnMode = signal(false);
@@ -153,6 +167,9 @@ export class ReceiptPageComponent implements OnInit {
     forkJoin({
       supplier: this.supplierService.getSupplier(supplierId),
       warehouses: this.supplierService.getWarehouses(),
+      deals: this.supplierService
+        .getDeals(supplierId)
+        .pipe(catchError(() => of([]))),
     })
       .pipe(
         catchError(() => {
@@ -172,6 +189,13 @@ export class ReceiptPageComponent implements OnInit {
           this.supplier.set(result.supplier);
           this.warehouses.set(result.warehouses);
           this.warehouseId.set(result.warehouses[0]?.id ?? null);
+
+          const dealId = this.dealId();
+          this.deal.set(
+            dealId
+              ? result.deals.find((deal) => deal.id === dealId) ?? null
+              : null,
+          );
         }
       });
   }
@@ -256,7 +280,8 @@ export class ReceiptPageComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => {
+        next: (created) => {
+          this.openPrintPreview(created, rows);
           this.toast.show(
             this.returnMode() ? 'Возврат оформлен.' : 'Приход сохранён.',
           );
@@ -266,6 +291,48 @@ export class ReceiptPageComponent implements OnInit {
           this.saveError.set(this.describeSaveError(error));
         },
       });
+  }
+
+  /** После сохранения: при включённом чекбоксе открываем предпросмотр. */
+  private openPrintPreview(
+    created: ICreatedReceiptApi,
+    rows: IReceiptRow[],
+  ): void {
+    if (!this.printAfterSave()) {
+      return;
+    }
+
+    const supplier = this.supplier();
+    const deal = this.deal();
+
+    if (!supplier || !deal) {
+      return;
+    }
+
+    this.printService.open(
+      toGoodsReceiptDocument(
+        supplier,
+        deal,
+        {
+          number: created.номер,
+          date: created.дата,
+          isReturn: this.returnMode(),
+        },
+        rows.map((row) => ({
+          name: row.name,
+          unit: row.unit,
+          quantity: row.qty,
+          price: row.price,
+          amount: row.qty * row.price,
+        })),
+      ),
+    );
+  }
+
+  setPrintAfterSave(event: Event): void {
+    this.printAfterSave.set(
+      (event.target as HTMLInputElement).checked,
+    );
   }
 
   private describeSaveError(error: unknown): string {
