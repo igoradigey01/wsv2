@@ -186,8 +186,9 @@ table.suggest__table {
 
 /* --- Печать документов --- */
 
-/* Компактная кнопка с иконкой принтера в строках таблиц. */
-.print-icon-btn {
+/* Компактные кнопки действий в строках таблиц: печать и редактирование. */
+.print-icon-btn,
+.edit-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -212,10 +213,48 @@ table.suggest__table {
   }
 }
 
+/* Ячейка действий: кнопки в ряд, удобная область нажатия на сенсорных экранах. */
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
 .actions-col {
-  width: 2.5rem;
+  width: 4.75rem;
   text-align: right;
   white-space: nowrap;
+}
+
+/* Компактная кнопка «+ Новая сделка» в блоке «КодСделки». */
+.deal-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--c-primary);
+  border-radius: 4px;
+  background: var(--c-surface);
+  color: var(--c-primary);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.deal-add:hover,
+.deal-add:focus-visible {
+  background: var(--c-primary);
+  color: #fff;
+}
+
+@media (max-width: 767.98px) {
+  .deal-add {
+    padding: 0.3rem 0.45rem;
+  }
+
+  .deal-add__text {
+    display: none;
+  }
 }
 
 /* Чекбокс «Распечатать после сохранения» в формах прихода и выплаты. */

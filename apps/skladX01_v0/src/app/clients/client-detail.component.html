@@ -72,34 +72,29 @@
         </div>
 
         @if (dealsOpen()) {
-          @if (marks().length === 0) {
-            <p class="state">У клиента нет сделок.</p>
-          } @else {
-            <div class="toolbar">
-              <input
-                class="toolbar__input"
-                type="text"
-                placeholder="Комментарий (необязательно)"
-                [value]="newComment()"
-                (input)="setNewComment($event)"
-              />
-              <button
-                type="button"
-                class="action"
-                [disabled]="creating()"
-                (click)="createDeal()"
-              >
-                {{ creating() ? 'Создаём…' : 'Создать новую сделку' }}
-              </button>
-              <button
-                type="button"
-                class="action action--ghost"
-                (click)="toggleDeals()"
-              >
-                Свернуть
-              </button>
-              <span class="muted">выбрана №{{ selectedMark()?.number }}</span>
+          <div class="toolbar">
+            <button
+              type="button"
+              class="deal-add"
+              title="Новая сделка"
+              aria-label="Новая сделка"
+              (click)="openDealDialog()"
+            >
+              <span aria-hidden="true">+</span>
+              <span class="deal-add__text">Новая сделка</span>
+            </button>
+            <button
+              type="button"
+              class="action action--ghost"
+              (click)="toggleDeals()"
+            >
+              Свернуть
+            </button>
+            @if (selectedMark(); as mark) {
+              <span class="muted">выбрана №{{ mark.number }}</span>
+            }
 
+            @if (marks().length > 0) {
               <details class="print-menu" #printMenu>
                 <summary>Печать</summary>
                 <div class="print-menu__list">
@@ -121,12 +116,21 @@
                   </button>
                 </div>
               </details>
+            }
+          </div>
 
-              @if (createError()) {
-                <span class="state state--error">{{ createError() }}</span>
-              }
+          @if (marks().length === 0) {
+            <div class="state state--empty">
+              <p>У клиента нет сделок.</p>
+              <button
+                type="button"
+                class="action"
+                (click)="openDealDialog()"
+              >
+                Создать первую сделку
+              </button>
             </div>
-
+          } @else {
             <div class="table-scroll">
               <table class="grid grid--selectable">
                 <thead>
@@ -257,28 +261,46 @@
                       <td class="num" [class.num--negative]="product.amount < 0">
                         {{ product.amount | number: '1.2-2' }}
                       </td>
-                      <td class="actions-col">
-                        <button
-                          type="button"
-                          class="print-icon-btn"
-                          [disabled]="printingInvoiceId() === product.id"
-                          [attr.aria-label]="
-                            'Печать накладной ' + product.number
-                          "
-                          [title]="
-                            printingInvoiceId() === product.id
-                              ? 'Загружаем строки…'
-                              : 'Печать накладной'
-                          "
-                          (click)="
-                            $event.stopPropagation(); printInvoice(product)
-                          "
-                          (dblclick)="$event.stopPropagation()"
-                          (keydown)="$event.stopPropagation()"
-                          (keyup)="$event.stopPropagation()"
-                        >
-                          <app-print-icon />
-                        </button>
+                      <td class="actions-col" (dblclick)="$event.stopPropagation()">
+                        <div class="row-actions">
+                          <button
+                            type="button"
+                            class="edit-icon-btn"
+                            title="Редактировать"
+                            [attr.aria-label]="
+                              'Редактировать накладную ' + product.number
+                            "
+                            (click)="
+                              $event.stopPropagation(); editProduct(product)
+                            "
+                            (dblclick)="$event.stopPropagation()"
+                            (keydown)="$event.stopPropagation()"
+                            (keyup)="$event.stopPropagation()"
+                          >
+                            <app-edit-icon />
+                          </button>
+                          <button
+                            type="button"
+                            class="print-icon-btn"
+                            [disabled]="printingInvoiceId() === product.id"
+                            [attr.aria-label]="
+                              'Печать накладной ' + product.number
+                            "
+                            [title]="
+                              printingInvoiceId() === product.id
+                                ? 'Загружаем строки…'
+                                : 'Печать накладной'
+                            "
+                            (click)="
+                              $event.stopPropagation(); printInvoice(product)
+                            "
+                            (dblclick)="$event.stopPropagation()"
+                            (keydown)="$event.stopPropagation()"
+                            (keyup)="$event.stopPropagation()"
+                          >
+                            <app-print-icon />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   }
@@ -294,7 +316,12 @@
             </p>
           }
         } @else if (marks().length === 0) {
-          <p class="state">У клиента нет сделок.</p>
+          <div class="state state--empty">
+            <p>У клиента нет сделок.</p>
+            <button type="button" class="action" (click)="openDealDialog()">
+              Создать первую сделку
+            </button>
+          </div>
         } @else {
           <p class="state">Выберите сделку.</p>
         }
@@ -382,24 +409,43 @@
                         {{ signedPaymentAmount(payment) | number: '1.2-2' }}
                       </td>
                       <td>{{ payment.comment || '—' }}</td>
-                      <td class="actions-col">
-                        <button
-                          type="button"
-                          class="print-icon-btn"
-                          [attr.aria-label]="
-                            'Печать кассового ордера №' +
-                            (payment.documentNumber || payment.id)
-                          "
-                          title="Печать кассового ордера"
-                          (click)="
-                            $event.stopPropagation(); printPayment(payment)
-                          "
-                          (dblclick)="$event.stopPropagation()"
-                          (keydown)="$event.stopPropagation()"
-                          (keyup)="$event.stopPropagation()"
-                        >
-                          <app-print-icon />
-                        </button>
+                      <td class="actions-col" (dblclick)="$event.stopPropagation()">
+                        <div class="row-actions">
+                          <button
+                            type="button"
+                            class="edit-icon-btn"
+                            title="Редактировать"
+                            [attr.aria-label]="
+                              'Редактировать платёж №' +
+                              (payment.documentNumber || payment.id)
+                            "
+                            (click)="
+                              $event.stopPropagation(); editPayment(payment)
+                            "
+                            (dblclick)="$event.stopPropagation()"
+                            (keydown)="$event.stopPropagation()"
+                            (keyup)="$event.stopPropagation()"
+                          >
+                            <app-edit-icon />
+                          </button>
+                          <button
+                            type="button"
+                            class="print-icon-btn"
+                            [attr.aria-label]="
+                              'Печать кассового ордера №' +
+                              (payment.documentNumber || payment.id)
+                            "
+                            title="Печать кассового ордера"
+                            (click)="
+                              $event.stopPropagation(); printPayment(payment)
+                            "
+                            (dblclick)="$event.stopPropagation()"
+                            (keydown)="$event.stopPropagation()"
+                            (keyup)="$event.stopPropagation()"
+                          >
+                            <app-print-icon />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   }
@@ -418,7 +464,12 @@
             </p>
           }
         } @else if (marks().length === 0) {
-          <p class="state">У клиента нет сделок.</p>
+          <div class="state state--empty">
+            <p>У клиента нет сделок.</p>
+            <button type="button" class="action" (click)="openDealDialog()">
+              Создать первую сделку
+            </button>
+          </div>
         } @else {
           <p class="state">Выберите сделку.</p>
         }
@@ -436,6 +487,17 @@
         (deleted)="applyDeleted($event)"
         (printRequested)="printFromEditor($event)"
         (closed)="closeEditor()"
+      />
+    }
+
+    @if (dealDialogOpen()) {
+      <app-deal-create-dialog
+        title="Новая сделка клиента"
+        numberPlaceholder="Автоматически, например R-000151"
+        [saving]="dealSaving()"
+        [error]="dealError()"
+        (submitted)="submitDeal($event)"
+        (cancelled)="closeDealDialog()"
       />
     }
   }

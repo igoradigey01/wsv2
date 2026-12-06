@@ -5,6 +5,7 @@ import {
 } from '@angular/common/http/testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import {
   ActivatedRoute,
   convertToParamMap,
@@ -14,6 +15,7 @@ import { of } from 'rxjs';
 import { PrintService } from '@wsv2/shared-feature-print';
 
 import { ClientDetailComponent } from './client-detail.component';
+import { DealCreateDialogComponent } from '../shared/deal-create-dialog.component';
 
 describe('ClientDetailComponent', () => {
   let fixture: ComponentFixture<ClientDetailComponent>;
@@ -245,28 +247,62 @@ describe('ClientDetailComponent', () => {
     httpMock.expectOne('/api/clients/marks/d1/payments').flush([]);
 
     fixture.componentInstance.toggleDeals();
-    fixture.componentInstance.newComment.set('тест');
+    fixture.componentInstance.openDealDialog();
     fixture.detectChanges();
 
-    const button = Array.from(
-      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
-    ).find((btn) => btn.textContent?.includes('Создать новую сделку'));
+    const dialog = fixture.debugElement.query(
+      By.directive(DealCreateDialogComponent),
+    )?.componentInstance as DealCreateDialogComponent | undefined;
 
-    expect(button).toBeTruthy();
-    button?.click();
+    expect(dialog).toBeTruthy();
+    dialog?.submitted.emit({ number: null, comment: 'тест' });
 
-    httpMock.expectOne({ method: 'POST', url: '/api/clients/7/marks' }).flush({
-      id: 'd2',
-      номер: 'R-000002',
-      долг: 0,
+    const request = httpMock.expectOne({
+      method: 'POST',
+      url: '/api/clients/7/marks',
     });
+    expect(request.request.body).toEqual({ комментарий: 'тест' });
+    request.flush({ id: 'd2', номер: 'R-000002', долг: 0 });
     httpMock.expectOne('/api/clients/marks/d2/products').flush([]);
     httpMock.expectOne('/api/clients/marks/d2/payments').flush([]);
+    httpMock.expectOne('/api/clients/7/summary').flush({});
 
     fixture.detectChanges();
 
     expect(fixture.componentInstance.marks().length).toBe(2);
     expect(fixture.componentInstance.selectedMarkId()).toBe('d2');
+    expect(fixture.componentInstance.dealDialogOpen()).toBe(false);
+  });
+
+  it('при пустом списке предлагает создать первую сделку', () => {
+    setup('7');
+
+    httpMock.expectOne('/api/clients/7').flush({
+      id: 7,
+      псевдоним: 'Тестовый клиент',
+      фио: 'Иванов',
+      телефон: '123',
+      город: 'Туапсе',
+      пределКредита: 1000,
+      активен: true,
+    });
+    httpMock.expectOne('/api/clients/7/summary').flush({});
+    httpMock.expectOne('/api/clients/7/marks').flush([]);
+
+    fixture.componentInstance.toggleDeals();
+    fixture.detectChanges();
+
+    const button = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        'button',
+      ) as NodeListOf<HTMLButtonElement>,
+    ).find((item) => item.textContent?.includes('Создать первую сделку'));
+
+    expect(button).toBeTruthy();
+    button?.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.dealDialogOpen()).toBe(true);
   });
 
   it('подсвечивает отрицательный долг', () => {
@@ -694,6 +730,81 @@ describe('ClientDetailComponent', () => {
     ) as HTMLButtonElement;
 
     button.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.editing()).toBeNull();
+  });
+
+  it('открывает накладную по кнопке редактирования в строке товара', () => {
+    setup('7');
+    flushBase();
+
+    const button = fixture.nativeElement.querySelector(
+      'table.grid tbody button.edit-icon-btn',
+    ) as HTMLButtonElement;
+
+    expect(button).toBeTruthy();
+    expect(button.getAttribute('title')).toBe('Редактировать');
+
+    button.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.editing()).toEqual({
+      kind: 'product',
+      dealId: 'd1',
+      id: 10,
+      title: 'Накладная №5',
+      amount: 100,
+    });
+
+    httpMock.expectOne('/api/clients/marks/d1/products/10/rows').flush([]);
+    httpMock.expectOne('/api/audit/invoice/10?limit=50').flush([]);
+  });
+
+  it('открывает платёж по кнопке редактирования в строке денег', () => {
+    setup('7');
+    flushBase();
+
+    const buttons = fixture.nativeElement.querySelectorAll(
+      'table.grid tbody button.edit-icon-btn',
+    ) as NodeListOf<HTMLButtonElement>;
+
+    const paymentButton = Array.from(buttons).find((button) =>
+      button.getAttribute('aria-label')?.includes('платёж'),
+    );
+
+    expect(paymentButton).toBeTruthy();
+    paymentButton?.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.editing()?.kind).toBe('payment');
+    expect(fixture.componentInstance.editing()?.id).toBe(20);
+
+    httpMock.expectOne('/api/audit/payment/20?limit=50').flush([]);
+  });
+
+  it('держит в ячейке действий две кнопки — редактирование и печать', () => {
+    setup('7');
+    flushBase();
+
+    const cell = fixture.nativeElement.querySelector(
+      'table.grid tbody td.actions-col',
+    ) as HTMLElement;
+
+    expect(cell.querySelectorAll('button').length).toBe(2);
+    expect(cell.querySelector('button.edit-icon-btn')).not.toBeNull();
+    expect(cell.querySelector('button.print-icon-btn')).not.toBeNull();
+  });
+
+  it('двойной клик по ячейке действий не открывает редактор', () => {
+    setup('7');
+    flushBase();
+
+    const cell = fixture.nativeElement.querySelector(
+      'table.grid tbody td.actions-col',
+    ) as HTMLElement;
+
+    cell.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     fixture.detectChanges();
 
     expect(fixture.componentInstance.editing()).toBeNull();

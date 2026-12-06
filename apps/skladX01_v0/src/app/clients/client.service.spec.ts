@@ -269,6 +269,35 @@ describe('ClientService', () => {
     });
   });
 
+  it('создаёт сделку клиента и переводит ответ в модель', () => {
+    let mark: unknown = null;
+
+    service
+      .createMark(14, { номер: 'ДОГ-2026-01', комментарий: 'Первая сделка' })
+      .subscribe((value) => (mark = value));
+
+    const request = httpMock.expectOne('/api/clients/14/marks');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({
+      номер: 'ДОГ-2026-01',
+      комментарий: 'Первая сделка',
+    });
+
+    request.flush({
+      id: 'd5',
+      номер: 'ДОГ-2026-01',
+      долг: 0,
+      комментарий: 'Первая сделка',
+    });
+
+    expect(mark).toEqual({
+      id: 'd5',
+      number: 'ДОГ-2026-01',
+      debt: 0,
+      comment: 'Первая сделка',
+    });
+  });
+
   it('принимает деньги по сделке', () => {
     let payment: unknown = null;
 

@@ -34,6 +34,7 @@ export interface IClientCandidate {
 }
 
 export interface ICreateDealRequest {
+  номер?: string;
   дата?: string;
   комментарий?: string;
 }

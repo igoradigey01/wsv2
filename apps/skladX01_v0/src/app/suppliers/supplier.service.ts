@@ -40,6 +40,13 @@ export interface ICreateReceiptRequest {
   возврат: boolean;
 }
 
+/** Тело POST: новая сделка поставщика. */
+export interface ICreateSupplierDealRequest {
+  номер?: string;
+  дата?: string;
+  комментарий?: string;
+}
+
 /** Тело POST: выплата поставщику или возврат денег от поставщика. */
 export interface ICreateSupplierPaymentRequest {
   дата: string;
@@ -179,6 +186,15 @@ export class SupplierService {
     return this.http
       .get<ISupplierDealApi[]>(`${API}/${supplierId}/deals`)
       .pipe(map((deals) => deals.map(mapSupplierDeal)));
+  }
+
+  createDeal(
+    supplierId: number,
+    body: ICreateSupplierDealRequest,
+  ): Observable<ISupplierDeal> {
+    return this.http
+      .post<ISupplierDealApi>(`${API}/${supplierId}/deals`, body)
+      .pipe(map(mapSupplierDeal));
   }
 
   getDealProducts(dealId: string): Observable<IReceivedGood[]> {

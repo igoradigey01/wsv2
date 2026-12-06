@@ -27,6 +27,12 @@ import {
 import { TabsComponent } from '../shared/tabs.component';
 import { formatDay } from '../shared/date-format';
 import { ToastService } from '../shared/toast.service';
+import { EditIconComponent } from '../shared/edit-icon.component';
+import { apiErrorMessage } from '../shared/api-error';
+import {
+  DealCreateDialogComponent,
+  type IDealCreatePayload,
+} from '../shared/deal-create-dialog.component';
 import { RecordEditDialogComponent } from '../clients/record-edit-dialog.component';
 import type {
   EditableRecordKind,
@@ -84,6 +90,8 @@ function statusOf(error: unknown): number | null {
     TabsComponent,
     RecordEditDialogComponent,
     PrintIconComponent,
+    EditIconComponent,
+    DealCreateDialogComponent,
   ],
   templateUrl: './supplier-detail.component.html',
   styleUrl: './supplier-detail.component.scss',
@@ -128,6 +136,10 @@ export class SupplierDetailComponent implements OnInit {
 
   readonly fromDate = signal('');
   readonly dealsOpen = signal(false);
+
+  readonly dealDialogOpen = signal(false);
+  readonly dealSaving = signal(false);
+  readonly dealError = signal<string | null>(null);
 
   /** UETR прихода, строки которого сейчас загружаются для печати. */
   readonly printingReceiptId = signal<string | null>(null);
@@ -440,6 +452,55 @@ export class SupplierDetailComponent implements OnInit {
     this.dealsOpen.update((open) => !open);
   }
 
+  openDealDialog(): void {
+    this.dealError.set(null);
+    this.dealDialogOpen.set(true);
+  }
+
+  closeDealDialog(): void {
+    if (this.dealSaving()) {
+      return;
+    }
+
+    this.dealDialogOpen.set(false);
+    this.dealError.set(null);
+  }
+
+  submitDeal(payload: IDealCreatePayload): void {
+    if (this.currentId === null || this.dealSaving()) {
+      return;
+    }
+
+    this.dealSaving.set(true);
+    this.dealError.set(null);
+
+    this.supplierService
+      .createDeal(this.currentId, {
+        номер: payload.number ?? undefined,
+        комментарий: payload.comment ?? undefined,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (deal) => {
+          this.dealSaving.set(false);
+          this.dealDialogOpen.set(false);
+          this.dealsOpen.set(true);
+          this.deals.update((deals) => [...deals, deal]);
+          this.selectDeal(deal);
+          this.refreshSummary();
+        },
+        error: (error: unknown) => {
+          this.dealSaving.set(false);
+          this.dealError.set(
+            apiErrorMessage(
+              error,
+              'Не удалось создать сделку. Проверьте SkladApi.',
+            ),
+          );
+        },
+      });
+  }
+
   setFromDate(event: Event): void {
     this.fromDate.set((event.target as HTMLInputElement).value);
   }
@@ -565,6 +626,25 @@ export class SupplierDetailComponent implements OnInit {
           this.paymentsLoading.set(false);
           this.paymentsError.set('Не удалось загрузить отданные деньги.');
         },
+      });
+  }
+
+  /** После создания сделки обновляем счётчик «Сделок» в шапке. */
+  private refreshSummary(): void {
+    if (this.currentId === null) {
+      return;
+    }
+
+    this.supplierService
+      .getSummary(this.currentId)
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((summary) => {
+        if (summary) {
+          this.summary.set(summary);
+        }
       });
   }
 

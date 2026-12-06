@@ -5,6 +5,7 @@ import {
 } from '@angular/common/http/testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { PrintService } from '@wsv2/shared-feature-print';
 import {
   ActivatedRoute,
@@ -14,6 +15,7 @@ import {
 import { of } from 'rxjs';
 
 import { SupplierDetailComponent } from './supplier-detail.component';
+import { DealCreateDialogComponent } from '../shared/deal-create-dialog.component';
 import type {
   ISupplierDealApi,
   ISupplierSummaryApi,
@@ -284,6 +286,67 @@ describe('SupplierDetailComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Нет отданных денег.');
   });
 
+  it('создаёт сделку через модальное окно и выбирает её', () => {
+    setup('2');
+    flushSupplier();
+    flushLatestDealData();
+
+    fixture.componentInstance.toggleDeals();
+    fixture.componentInstance.openDealDialog();
+    fixture.detectChanges();
+
+    const dialog = fixture.debugElement.query(
+      By.directive(DealCreateDialogComponent),
+    )?.componentInstance as DealCreateDialogComponent | undefined;
+
+    expect(dialog).toBeTruthy();
+    dialog?.submitted.emit({ number: 'ДОГ-2026-01', comment: 'Новая поставка' });
+
+    const request = httpMock.expectOne({
+      method: 'POST',
+      url: '/api/suppliers/2/deals',
+    });
+    expect(request.request.body).toEqual({
+      номер: 'ДОГ-2026-01',
+      комментарий: 'Новая поставка',
+    });
+    request.flush({
+      id: 'd3',
+      номер: 'ДОГ-2026-01',
+      долг: 0,
+      комментарий: 'Новая поставка',
+    });
+
+    httpMock.expectOne('/api/suppliers/deals/d3/products').flush([]);
+    httpMock.expectOne('/api/suppliers/deals/d3/payments').flush([]);
+    httpMock.expectOne('/api/suppliers/2/summary').flush(SUMMARY);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.deals().length).toBe(3);
+    expect(fixture.componentInstance.selectedDealId()).toBe('d3');
+    expect(fixture.componentInstance.dealDialogOpen()).toBe(false);
+  });
+
+  it('при пустом списке предлагает создать первую сделку', () => {
+    setup('2');
+    flushSupplier(SUMMARY, []);
+
+    fixture.componentInstance.toggleDeals();
+    fixture.detectChanges();
+
+    const button = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        'button',
+      ) as NodeListOf<HTMLButtonElement>,
+    ).find((item) => item.textContent?.includes('Создать первую сделку'));
+
+    expect(button).toBeTruthy();
+    button?.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.dealDialogOpen()).toBe(true);
+  });
+
   it('на узком экране объединяет блоки во вкладки', () => {
     setup('2', true);
     flushSupplier();
@@ -459,5 +522,82 @@ describe('SupplierDetailComponent', () => {
 
     component.printRegistry();
     expect(printService.job()?.kind).toBe('operations-registry');
+  });
+
+  it('открывает приход по кнопке редактирования в строке товара', () => {
+    setup('2');
+    flushSupplier();
+    flushLatestDealData();
+
+    const button = fixture.nativeElement.querySelector(
+      'table.grid tbody button.edit-icon-btn',
+    ) as HTMLButtonElement;
+
+    expect(button).toBeTruthy();
+    expect(button.getAttribute('title')).toBe('Редактировать');
+
+    button.click();
+    fixture.detectChanges();
+
+    const editing = fixture.componentInstance.editing();
+    expect(editing?.kind).toBe('product');
+    expect(editing?.dealId).toBe('d2');
+    expect(editing?.id).toBe('a1');
+    expect(editing?.auditId).toBe(11);
+
+    httpMock.expectOne('/api/suppliers/deals/d2/receipts/a1/rows').flush([]);
+    httpMock.expectOne('/api/audit/supplier-invoice/11?limit=50').flush([]);
+  });
+
+  it('открывает выплату по кнопке редактирования в строке денег', () => {
+    setup('2');
+    flushSupplier();
+    flushLatestDealData();
+
+    const buttons = fixture.nativeElement.querySelectorAll(
+      'table.grid tbody button.edit-icon-btn',
+    ) as NodeListOf<HTMLButtonElement>;
+
+    const paymentButton = Array.from(buttons).find((button) =>
+      button.getAttribute('aria-label')?.includes('платёж'),
+    );
+
+    expect(paymentButton).toBeTruthy();
+    paymentButton?.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.editing()?.kind).toBe('payment');
+    expect(fixture.componentInstance.editing()?.id).toBe(20);
+
+    httpMock.expectOne('/api/audit/supplier-payment/20?limit=50').flush([]);
+  });
+
+  it('держит в ячейке действий две кнопки — редактирование и печать', () => {
+    setup('2');
+    flushSupplier();
+    flushLatestDealData();
+
+    const cell = fixture.nativeElement.querySelector(
+      'table.grid tbody td.actions-col',
+    ) as HTMLElement;
+
+    expect(cell.querySelectorAll('button').length).toBe(2);
+    expect(cell.querySelector('button.edit-icon-btn')).not.toBeNull();
+    expect(cell.querySelector('button.print-icon-btn')).not.toBeNull();
+  });
+
+  it('двойной клик по ячейке действий не открывает редактор', () => {
+    setup('2');
+    flushSupplier();
+    flushLatestDealData();
+
+    const cell = fixture.nativeElement.querySelector(
+      'table.grid tbody td.actions-col',
+    ) as HTMLElement;
+
+    cell.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.editing()).toBeNull();
   });
 });
