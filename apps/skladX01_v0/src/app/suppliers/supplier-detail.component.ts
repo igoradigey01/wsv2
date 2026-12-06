@@ -11,12 +11,22 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterModule } from '@angular/router';
+import {
+  PrintIconComponent,
+  PrintService,
+} from '@wsv2/shared-feature-print';
 import { forkJoin, of } from 'rxjs';
 import type { Subscription } from 'rxjs';
-import { catchError, distinctUntilChanged, map } from 'rxjs/operators';
+import {
+  catchError,
+  distinctUntilChanged,
+  finalize,
+  map,
+} from 'rxjs/operators';
 
 import { TabsComponent } from '../shared/tabs.component';
 import { formatDay } from '../shared/date-format';
+import { ToastService } from '../shared/toast.service';
 import { RecordEditDialogComponent } from '../clients/record-edit-dialog.component';
 import type {
   EditableRecordKind,
@@ -24,6 +34,13 @@ import type {
   IRecordSaved,
 } from '../clients/record-edit-dialog.component';
 import { SupplierService } from './supplier.service';
+import {
+  paymentMethodLabel,
+  toGoodsReceiptDocument,
+  toOperationsRegistryDocument,
+  toPaymentOrderDocument,
+  toReconciliationDocument,
+} from './supplier-print.mapper';
 import type {
   IReceivedGood,
   ISupplier,
@@ -66,6 +83,7 @@ function statusOf(error: unknown): number | null {
     RouterModule,
     TabsComponent,
     RecordEditDialogComponent,
+    PrintIconComponent,
   ],
   templateUrl: './supplier-detail.component.html',
   styleUrl: './supplier-detail.component.scss',
@@ -74,6 +92,8 @@ function statusOf(error: unknown): number | null {
 export class SupplierDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly supplierService = inject(SupplierService);
+  private readonly printService = inject(PrintService);
+  private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly breakpoints = inject(BreakpointObserver);
 
@@ -108,6 +128,11 @@ export class SupplierDetailComponent implements OnInit {
 
   readonly fromDate = signal('');
   readonly dealsOpen = signal(false);
+
+  /** UETR прихода, строки которого сейчас загружаются для печати. */
+  readonly printingReceiptId = signal<string | null>(null);
+
+  readonly paymentMethodLabel = paymentMethodLabel;
 
   readonly selectedDeal = computed(
     () =>
@@ -164,15 +189,133 @@ export class SupplierDetailComponent implements OnInit {
     return payment.operationType === 1 ? -payment.amount : payment.amount;
   }
 
-  /** Подпись способа оплаты: в БД лежит код 1–3. */
-  paymentMethodLabel(method: number): string {
-    switch (method) {
-      case 2:
-        return 'безнал';
-      case 3:
-        return 'карта';
-      default:
-        return 'наличные';
+  /** Печать приходной накладной: строки подгружаем с сервера. */
+  printReceipt(product: IReceivedGood): void {
+    const supplier = this.supplier();
+    const deal = this.selectedDeal();
+
+    if (
+      !supplier ||
+      !deal ||
+      this.printingReceiptId() === product.id
+    ) {
+      return;
+    }
+
+    this.printingReceiptId.set(product.id);
+
+    this.supplierService
+      .getReceiptRows(deal.id, product.id)
+      .pipe(
+        finalize(() => this.printingReceiptId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (rows) => {
+          this.printService.open(
+            toGoodsReceiptDocument(
+              supplier,
+              deal,
+              {
+                number: product.number,
+                date: product.date,
+                isReturn: product.number.startsWith('ВП-') || product.amount < 0,
+              },
+              rows.map((row) => ({
+                name: row.name,
+                unit: row.unit || null,
+                quantity: row.quantity,
+                price: row.price,
+                amount: row.amount,
+              })),
+            ),
+          );
+        },
+        error: () => {
+          this.toast.show(
+            'Не удалось загрузить строки прихода для печати.',
+          );
+        },
+      });
+  }
+
+  /** Печать кассового ордера по существующей выплате. */
+  printPayment(payment: ISupplierPayment): void {
+    const supplier = this.supplier();
+    const deal = this.selectedDeal();
+
+    if (!supplier || !deal) {
+      return;
+    }
+
+    this.printService.open(
+      toPaymentOrderDocument(supplier, deal, payment),
+    );
+  }
+
+  /** Акт сверки по выбранной сделке. */
+  printReconciliation(): void {
+    const supplier = this.supplier();
+    const deal = this.selectedDeal();
+
+    if (!supplier || !deal) {
+      this.toast.show('Сначала выберите сделку.');
+      return;
+    }
+
+    this.printService.open(
+      toReconciliationDocument(
+        supplier,
+        deal,
+        this.products(),
+        this.payments(),
+      ),
+    );
+  }
+
+  /** Реестр операций по выбранной сделке. */
+  printRegistry(): void {
+    const supplier = this.supplier();
+    const deal = this.selectedDeal();
+
+    if (!supplier || !deal) {
+      this.toast.show('Сначала выберите сделку.');
+      return;
+    }
+
+    this.printService.open(
+      toOperationsRegistryDocument(
+        supplier,
+        deal,
+        this.products(),
+        this.payments(),
+      ),
+    );
+  }
+
+  /** Печать из окна редактирования: ищем запись в уже загруженных списках. */
+  printFromEditor(event: {
+    kind: EditableRecordKind;
+    id: number | string;
+  }): void {
+    if (event.kind === 'product') {
+      const product = this.products().find(
+        (item) => String(item.id) === String(event.id),
+      );
+
+      if (product) {
+        this.printReceipt(product);
+      }
+
+      return;
+    }
+
+    const payment = this.payments().find(
+      (item) => String(item.id) === String(event.id),
+    );
+
+    if (payment) {
+      this.printPayment(payment);
     }
   }
 

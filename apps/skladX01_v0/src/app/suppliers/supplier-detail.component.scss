@@ -210,6 +210,13 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
+
+  // В блоке выплат шесть колонок, включая кнопку печати: на средней
+  // ширине таблица не должна выезжать за карточку.
+  &--payment {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 .num {

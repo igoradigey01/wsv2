@@ -47,6 +47,7 @@ export interface IReceiptRowApi {
   id: number;
   номенклатураId: number;
   номенклатура: string;
+  единица?: string | null;
   количество: number;
   цена: number;
   сумма: number;
@@ -120,6 +121,7 @@ export interface IReceiptRow {
   id: number;
   nomenclatureId: number;
   name: string;
+  unit: string;
   quantity: number;
   price: number;
   amount: number;

@@ -31,6 +31,9 @@
       "@wsv2/shop-opt": ["./libs/shop-opt/src/index.ts"],
       "@wsv2/shop-order": ["./libs/shop-order/src/index.ts"],
       "@wsv2/shop-services": ["./libs/shop-services/src/index.ts"],
+      "@wsv2/shared-feature-print": [
+        "./libs/shared/feature-print/src/index.ts"
+      ],
       "@wsv2/shop-sub-content": ["./libs/shop-sub-content/src/index.ts"],
       "@wsv2/ui": ["./libs/ui/src/index.ts"],
       "@wsv2/user-order": ["./libs/user-order/src/index.ts"],

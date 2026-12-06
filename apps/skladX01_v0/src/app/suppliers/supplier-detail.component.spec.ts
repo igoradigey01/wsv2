@@ -5,6 +5,7 @@ import {
 } from '@angular/common/http/testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { PrintService } from '@wsv2/shared-feature-print';
 import {
   ActivatedRoute,
   convertToParamMap,
@@ -368,5 +369,95 @@ describe('SupplierDetailComponent', () => {
 
     expect(fixture.componentInstance.notFound()).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('Поставщик не найден');
+  });
+
+  it('печатает приход по кнопке в строке и не открывает редактор', () => {
+    setup('2');
+    flushSupplier();
+    flushLatestDealData();
+
+    const printService = TestBed.inject(PrintService);
+    const button = fixture.nativeElement.querySelector(
+      'table.grid tbody button.print-icon-btn',
+    ) as HTMLButtonElement;
+
+    expect(button).toBeTruthy();
+    button.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.editing()).toBeNull();
+
+    httpMock
+      .expectOne('/api/suppliers/deals/d2/receipts/a1/rows')
+      .flush([
+        {
+          id: 1,
+          номенклатураId: 5,
+          номенклатура: 'ДСП 16 мм',
+          единица: 'лист',
+          количество: 3,
+          цена: 100,
+          сумма: 300,
+        },
+      ]);
+    fixture.detectChanges();
+
+    const job = printService.job();
+    expect(job?.kind).toBe('goods-receipt');
+    if (job?.kind === 'goods-receipt') {
+      expect(job.number).toBe('П-000005');
+      expect(job.rows[0].unit).toBe('лист');
+      expect(job.total).toBe(300);
+    }
+
+    // Двойной клик по кнопке не должен всплывать до строки.
+    button.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.editing()).toBeNull();
+  });
+
+  it('печатает кассовый ордер по выплате', () => {
+    setup('2');
+    flushSupplier();
+    flushLatestDealData();
+
+    const printService = TestBed.inject(PrintService);
+    const buttons = fixture.nativeElement.querySelectorAll(
+      'table.grid tbody button.print-icon-btn',
+    ) as NodeListOf<HTMLButtonElement>;
+
+    // Первая кнопка — приход, вторая таблица — выплата.
+    const paymentButton = Array.from(buttons).find((button) =>
+      button.getAttribute('aria-label')?.includes('кассового ордера'),
+    );
+
+    paymentButton?.click();
+    fixture.detectChanges();
+
+    const job = printService.job();
+    expect(job?.kind).toBe('payment-order');
+    if (job?.kind === 'payment-order') {
+      expect(job.amount).toBe(300);
+      expect(job.number).toBe('20');
+    }
+    expect(fixture.componentInstance.editing()).toBeNull();
+  });
+
+  it('открывает акт сверки и реестр операций из меню «Печать»', () => {
+    setup('2');
+    flushSupplier();
+    flushLatestDealData();
+
+    const printService = TestBed.inject(PrintService);
+    const component = fixture.componentInstance;
+
+    component.toggleDeals();
+    fixture.detectChanges();
+
+    component.printReconciliation();
+    expect(printService.job()?.kind).toBe('reconciliation');
+
+    component.printRegistry();
+    expect(printService.job()?.kind).toBe('operations-registry');
   });
 });

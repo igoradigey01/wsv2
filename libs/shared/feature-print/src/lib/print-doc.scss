@@ -1,0 +1,146 @@
+:host {
+  display: block;
+}
+
+.print-doc {
+  box-sizing: border-box;
+  width: 100%;
+  color: var(--c-print-ink);
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 12pt;
+  line-height: 1.35;
+}
+
+.print-doc__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.print-doc__org {
+  display: flex;
+  flex-direction: column;
+  font-size: 10pt;
+}
+
+.print-doc__title {
+  text-align: right;
+}
+
+.print-doc__title h1 {
+  margin: 0 0 0.25rem;
+  font-size: 16pt;
+}
+
+.print-doc__subtitle {
+  margin: 0;
+  font-size: 10pt;
+}
+
+.print-doc__meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem 1rem;
+  margin: 0 0 1rem;
+}
+
+.print-doc__meta--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.print-doc__meta-item {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.print-doc__meta dt {
+  color: var(--c-print-muted);
+}
+
+.print-doc__meta dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.print-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.5rem 0 1rem;
+  font-size: 10pt;
+}
+
+.print-table th,
+.print-table td {
+  border: 1px solid var(--c-print-line);
+  padding: 0.25rem 0.35rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.print-table th {
+  background: var(--c-print-head);
+  font-weight: 600;
+}
+
+.print-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.print-table tfoot td {
+  font-weight: 600;
+}
+
+.print-doc__total {
+  margin: 0.25rem 0 1rem;
+  font-weight: 600;
+}
+
+.print-doc__signatures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  margin-top: 2rem;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.print-doc__signature {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.print-doc__signature-label {
+  white-space: nowrap;
+}
+
+.print-doc__line {
+  flex: 1 1 auto;
+  min-height: 1.2rem;
+  border-bottom: 1px solid var(--c-print-line);
+}
+
+.print-doc__note {
+  margin: 0.25rem 0 0;
+  color: var(--c-print-muted);
+  font-size: 9pt;
+}
+
+.print-doc__section {
+  margin-top: 1.25rem;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.print-doc__section h2 {
+  margin: 0 0 0.5rem;
+  font-size: 12pt;
+}
+
+.print-doc__empty {
+  padding: 0.5rem;
+  border: 1px solid var(--c-print-line);
+  text-align: center;
+}

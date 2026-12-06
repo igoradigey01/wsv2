@@ -16,6 +16,11 @@
   --c-disabled-bg: #f4f4f4;
   --c-price-hint: #6b7280;
   --c-price-hint-alt: #b45309;
+  --c-print-ink: #000;
+  --c-print-line: #000;
+  --c-print-muted: #333;
+  --c-print-paper: #fff;
+  --c-print-head: #f0f0f0;
   --radius: 8px;
 }
 
@@ -177,4 +182,203 @@ table.suggest__table {
 /* Цена из приёмки другого поставщика — предупреждающий цвет. */
 .price-hint--other {
   color: var(--c-price-hint-alt);
+}
+
+/* --- Печать документов --- */
+
+/* Компактная кнопка с иконкой принтера в строках таблиц. */
+.print-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid var(--c-border);
+  border-radius: 4px;
+  background: var(--c-surface);
+  color: var(--c-muted-strong);
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--c-primary);
+    color: var(--c-primary);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.actions-col {
+  width: 2.5rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Чекбокс «Распечатать после сохранения» в формах прихода и выплаты. */
+.print-after {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-right: auto;
+  color: var(--c-muted-strong);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.print-after input {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Выпадающее меню «Печать» в панели сделки. */
+.print-menu {
+  position: relative;
+  margin-left: auto;
+}
+
+.print-menu > summary {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--c-primary);
+  border-radius: 4px;
+  background: var(--c-surface);
+  color: var(--c-primary);
+  font-size: 0.875rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.print-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.print-menu[open] > summary {
+  background: var(--c-active-row);
+}
+
+.print-menu__list {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  min-width: 14rem;
+  padding: 0.35rem;
+  border: 1px solid var(--c-border);
+  border-radius: 4px;
+  background: var(--c-surface);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 14%);
+}
+
+.print-menu__item {
+  padding: 0.45rem 0.5rem;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--c-muted-strong);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--c-active-row);
+    color: var(--c-primary);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.dialog__print {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+body.print-preview-active {
+  overflow: hidden;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@media print {
+  body.print-preview-active {
+    overflow: visible;
+    background: var(--c-print-paper);
+  }
+
+  /* Скрываем весь интерфейс, оставляя только лист предпросмотра. */
+  body.print-preview-active app-root > :not(app-print-preview) {
+    display: none !important;
+  }
+
+  body.print-preview-active app-print-preview {
+    display: block !important;
+  }
+
+  body.print-preview-active app-print-preview .print-overlay {
+    position: static;
+    inset: auto;
+    display: block;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+  }
+
+  body.print-preview-active app-print-preview .print-preview {
+    width: auto;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  body.print-preview-active app-print-preview .print-preview__bar {
+    display: none !important;
+  }
+
+  body.print-preview-active app-print-preview .print-preview__stage {
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+  }
+
+  body.print-preview-active app-print-preview .print-sheet {
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: var(--c-print-paper);
+  }
+
+  body.print-preview-active app-print-preview .print-doc {
+    width: 100%;
+  }
+
+  body.print-preview-active app-print-preview .print-table thead {
+    display: table-header-group;
+  }
+
+  body.print-preview-active app-print-preview .print-table tr,
+  body.print-preview-active app-print-preview .print-doc__signatures,
+  body.print-preview-active app-print-preview .print-doc__section,
+  body.print-preview-active app-print-preview .print-doc__meta,
+  body.print-preview-active app-print-preview .payment-amount,
+  body.print-preview-active app-print-preview .reconciliation-summary {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
 }

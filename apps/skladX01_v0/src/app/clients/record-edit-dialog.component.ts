@@ -15,6 +15,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { PrintIconComponent } from '@wsv2/shared-feature-print';
 
 import type { IInvoiceRowUpdate } from './client.models';
 import { ClientService } from './client.service';
@@ -80,7 +81,7 @@ function readNumber(event: Event): number | null {
  */
 @Component({
   selector: 'app-record-edit-dialog',
-  imports: [DatePipe, DecimalPipe],
+  imports: [DatePipe, DecimalPipe, PrintIconComponent],
   templateUrl: './record-edit-dialog.component.html',
   styleUrl: './record-edit-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -105,6 +106,11 @@ export class RecordEditDialogComponent implements OnInit, AfterViewInit {
   readonly saved = output<IRecordSaved>();
   readonly deleted = output<IRecordDeleted>();
   readonly closed = output<void>();
+  /** Запрос на печать существующего документа; данные ищет карточка. */
+  readonly printRequested = output<{
+    kind: EditableRecordKind;
+    id: number | string;
+  }>();
 
   @ViewChild('firstTab')
   private firstTab?: ElementRef<HTMLButtonElement>;
@@ -230,6 +236,14 @@ export class RecordEditDialogComponent implements OnInit, AfterViewInit {
     if (!this.saving() && !this.deleting()) {
       this.closed.emit();
     }
+  }
+
+  /** Печать документа из окна редактирования (только для поставщика). */
+  requestPrint(): void {
+    this.printRequested.emit({
+      kind: this.kind(),
+      id: this.recordId(),
+    });
   }
 
   askDelete(): void {

@@ -10,6 +10,7 @@ import {
   provideRouter,
   Router,
 } from '@angular/router';
+import { PrintService } from '@wsv2/shared-feature-print';
 
 import { ToastService } from '../shared/toast.service';
 import { SupplierPaymentPageComponent } from './payment-page.component';
@@ -172,6 +173,51 @@ describe('SupplierPaymentPageComponent', () => {
     expect(show).toHaveBeenCalledWith('Деньги выплачены.');
     expect(navigate).toHaveBeenCalledWith(['/suppliers', 7]);
     expect(component.saving()).toBe(false);
+  });
+
+  it('открывает предпросмотр ордера после сохранения', () => {
+    setup('d1');
+    flushSupplierAndDeals();
+
+    const component = fixture.componentInstance;
+    const printService = TestBed.inject(PrintService);
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    component.setAmount({ target: { value: '1250,50' } } as unknown as Event);
+    component.setDocumentNumber({
+      target: { value: 'ПП-15' },
+    } as unknown as Event);
+
+    const checkbox = fixture.nativeElement.querySelector(
+      '.print-after input',
+    ) as HTMLInputElement;
+    checkbox.click();
+    fixture.detectChanges();
+
+    expect(component.printAfterSave()).toBe(true);
+
+    buttonByText('Выплатить').click();
+
+    httpMock.expectOne('/api/suppliers/deals/d1/payments').flush({
+      id: 130,
+      дата: '2026-11-19T00:00:00',
+      сумма: 1250.5,
+      сделкаId: 'd1',
+      способОплаты: 1,
+      номерДокумента: 'ПП-15',
+      комментарий: null,
+      операцияТип: 2,
+    });
+    fixture.detectChanges();
+
+    const job = printService.job();
+    expect(job?.kind).toBe('payment-order');
+    if (job?.kind === 'payment-order') {
+      expect(job.number).toBe('ПП-15');
+      expect(job.amount).toBe(1250.5);
+      expect(job.deal.number).toBe('P-000001');
+      expect(job.isReturn).toBe(false);
+    }
   });
 
   it('показывает текст ошибки сервера', () => {

@@ -1,0 +1,17 @@
+{
+  "name": "shared-feature-print",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/shared/feature-print/src",
+  "prefix": "sklad",
+  "projectType": "library",
+  "tags": ["scope:x01", "type:01-lib"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "libs/shared/feature-print",
+        "command": "eslint ."
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+@use '../print-doc' as *;
+
+.reconciliation-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 1rem 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.5rem;
+    border: 1px solid var(--c-print-line);
+  }
+
+  span {
+    color: var(--c-print-muted);
+    font-size: 9pt;
+  }
+
+  strong {
+    font-size: 12pt;
+  }
+}

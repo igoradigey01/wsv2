@@ -212,6 +212,17 @@
       }
 
       <div class="dialog__actions">
+        @if (source() === 'supplier' && tab() === 'data') {
+          <button
+            type="button"
+            class="action action--ghost dialog__print"
+            [disabled]="saving() || deleting()"
+            (click)="requestPrint()"
+          >
+            <app-print-icon />
+            Печать
+          </button>
+        }
         <button type="button" class="action action--ghost" (click)="close()">
           Закрыть
         </button>

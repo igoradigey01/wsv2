@@ -1,0 +1,91 @@
+@let doc = document();
+
+<article class="print-doc">
+  <header class="print-doc__head">
+    <div class="print-doc__org">
+      <strong>{{ doc.supplier.name }}</strong>
+      @if (doc.supplier.city) {
+        <span>{{ doc.supplier.city }}</span>
+      }
+      @if (doc.supplier.phone) {
+        <span>тел.: {{ doc.supplier.phone }}</span>
+      }
+    </div>
+
+    <div class="print-doc__title">
+      <h1>Реестр операций</h1>
+      <p class="print-doc__subtitle">по сделке № {{ doc.deal.number }}</p>
+      <p class="print-doc__subtitle">
+        @if (doc.periodFrom && doc.periodTo) {
+          период: с {{ doc.periodFrom | date: 'dd.MM.yyyy' }} по
+          {{ doc.periodTo | date: 'dd.MM.yyyy' }}
+        } @else {
+          за весь период
+        }
+      </p>
+    </div>
+  </header>
+
+  <dl class="print-doc__meta">
+    <div class="print-doc__meta-item">
+      <dt>Поставщик:</dt>
+      <dd>{{ doc.supplier.name }}</dd>
+    </div>
+    <div class="print-doc__meta-item">
+      <dt>Сделка:</dt>
+      <dd>№ {{ doc.deal.number }}</dd>
+    </div>
+    <div class="print-doc__meta-item">
+      <dt>Операций:</dt>
+      <dd>{{ doc.operations.length }}</dd>
+    </div>
+    <div class="print-doc__meta-item">
+      <dt>Долг:</dt>
+      <dd>{{ doc.debt | number: '1.2-2' }} руб.</dd>
+    </div>
+  </dl>
+
+  @if (doc.operations.length === 0) {
+    <p class="print-doc__empty">Операций по сделке нет.</p>
+  } @else {
+    <table class="print-table">
+      <thead>
+        <tr>
+          <th class="num">№</th>
+          <th>Дата</th>
+          <th>Операция</th>
+          <th>Документ</th>
+          <th class="num">Сумма</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (operation of doc.operations; track $index) {
+          <tr>
+            <td class="num">{{ $index + 1 }}</td>
+            <td>{{ operation.date | date: 'dd.MM.yyyy' }}</td>
+            <td>{{ operation.description }}</td>
+            <td>{{ operation.documentNumber || '—' }}</td>
+            <td class="num">{{ operation.amount | number: '1.2-2' }}</td>
+          </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="4">Получено</td>
+          <td class="num">{{ doc.received | number: '1.2-2' }}</td>
+        </tr>
+        <tr>
+          <td colspan="4">Отдано</td>
+          <td class="num">{{ doc.paid | number: '1.2-2' }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  }
+
+  <div class="print-doc__signatures">
+    <div class="print-doc__signature">
+      <span class="print-doc__signature-label">Сформировал</span>
+      <span class="print-doc__line"></span>
+    </div>
+  </div>
+</article>

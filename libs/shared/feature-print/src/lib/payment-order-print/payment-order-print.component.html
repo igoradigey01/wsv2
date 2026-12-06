@@ -1,0 +1,73 @@
+@let doc = document();
+
+<article class="print-doc">
+  <header class="print-doc__head">
+    <div class="print-doc__org">
+      <strong>{{ doc.supplier.name }}</strong>
+      @if (doc.supplier.city) {
+        <span>{{ doc.supplier.city }}</span>
+      }
+      @if (doc.supplier.phone) {
+        <span>тел.: {{ doc.supplier.phone }}</span>
+      }
+    </div>
+
+    <div class="print-doc__title">
+      <h1>
+        {{ doc.isReturn ? 'Приходный кассовый ордер' : 'Расходный кассовый ордер' }}
+      </h1>
+      <p class="print-doc__subtitle">
+        {{ doc.isReturn ? 'Квитанция о приёме денег' : 'Квитанция о выплате' }}
+        № {{ doc.number }} от {{ doc.date | date: 'dd.MM.yyyy' }}
+      </p>
+    </div>
+  </header>
+
+  <dl class="print-doc__meta">
+    <div class="print-doc__meta-item">
+      <dt>Поставщик:</dt>
+      <dd>{{ doc.supplier.name }}</dd>
+    </div>
+    <div class="print-doc__meta-item">
+      <dt>Сделка:</dt>
+      <dd>№ {{ doc.deal.number }}</dd>
+    </div>
+    <div class="print-doc__meta-item">
+      <dt>Дата:</dt>
+      <dd>{{ doc.date | date: 'dd.MM.yyyy' }}</dd>
+    </div>
+    <div class="print-doc__meta-item">
+      <dt>Способ оплаты:</dt>
+      <dd>{{ doc.methodLabel }}</dd>
+    </div>
+    @if (doc.comment) {
+      <div class="print-doc__meta-item">
+        <dt>Основание:</dt>
+        <dd>Сделка № {{ doc.deal.number }}; {{ doc.comment }}</dd>
+      </div>
+    } @else {
+      <div class="print-doc__meta-item">
+        <dt>Основание:</dt>
+        <dd>Сделка № {{ doc.deal.number }}</dd>
+      </div>
+    }
+  </dl>
+
+  <dl class="payment-amount">
+    <dt>Сумма</dt>
+    <dd>{{ doc.amount | number: '1.2-2' }} руб.</dd>
+    <dt>Сумма прописью</dt>
+    <dd>{{ doc.amount | amountInWords }}</dd>
+  </dl>
+
+  <div class="print-doc__signatures">
+    <div class="print-doc__signature">
+      <span class="print-doc__signature-label">Кассир</span>
+      <span class="print-doc__line"></span>
+    </div>
+    <div class="print-doc__signature">
+      <span class="print-doc__signature-label">Получатель</span>
+      <span class="print-doc__line"></span>
+    </div>
+  </div>
+</article>

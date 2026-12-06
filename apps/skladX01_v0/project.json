@@ -4,7 +4,7 @@
   "projectType": "application",
   "prefix": "app",
   "sourceRoot": "apps/skladX01_v0/src",
-  "tags": [],
+  "tags": ["scope:x01", "type:app"],
   "targets": {
     "build": {
       "executor": "@angular/build:application",
