@@ -1,0 +1,18 @@
+<section class="search-page">
+  <h1>Поиск</h1>
+
+  @if (!query()) {
+    <p class="search-page__state">Введите название или артикул товара в строке поиска.</p>
+  } @else if (loading()) {
+    <p class="search-page__state">Ищем «{{ query() }}»…</p>
+  } @else if (products().length === 0) {
+    <p class="search-page__state">По запросу «{{ query() }}» ничего не найдено.</p>
+  } @else {
+    <p class="search-page__state">Найдено: {{ products().length }}</p>
+    <div class="search-page__grid">
+      @for (product of products(); track product.id) {
+        <wsv2-product-card [product]="product" />
+      }
+    </div>
+  }
+</section>

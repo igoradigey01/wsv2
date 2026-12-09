@@ -1,0 +1,135 @@
+.shop-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--header-background, #fff);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+
+  &__inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: grid;
+    grid-template-columns: auto auto minmax(180px, 1fr) auto;
+    gap: 20px;
+    align-items: center;
+  }
+
+  &__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  &__logo {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+  }
+
+  &__name {
+    font-size: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  &__nav a {
+    color: inherit;
+    text-decoration: none;
+    font-weight: 600;
+
+    &:hover {
+      color: var(--primary-color, #8c2b5e);
+    }
+  }
+
+  &__search {
+    display: flex;
+    gap: 8px;
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 12px;
+      border: 1px solid #d8d8d8;
+      border-radius: 8px;
+      font: inherit;
+    }
+
+    button {
+      padding: 9px 16px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--primary-color, #8c2b5e);
+      color: #fff;
+      font: inherit;
+      cursor: pointer;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  &__phone {
+    color: inherit;
+    text-decoration: none;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  &__cart {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: rgba(140, 43, 94, 0.08);
+    color: var(--primary-color, #8c2b5e);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  &__badge {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--primary-color, #8c2b5e);
+    color: #fff;
+    font-size: 12px;
+    line-height: 20px;
+    text-align: center;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+@media (max-width: 860px) {
+  .shop-header__inner {
+    grid-template-columns: 1fr auto;
+  }
+
+  .shop-header__nav,
+  .shop-header__phone {
+    display: none;
+  }
+
+  .shop-header__search {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}

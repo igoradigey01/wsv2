@@ -1,0 +1,20 @@
+.search-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 20px 0;
+
+  h1 {
+    margin: 0 0 16px;
+    font-size: clamp(26px, 3.5vw, 38px);
+  }
+
+  &__state {
+    color: #676772;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 18px;
+  }
+}

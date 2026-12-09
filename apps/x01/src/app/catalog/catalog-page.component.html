@@ -1,0 +1,25 @@
+<section class="catalog-page">
+  <div class="catalog-page__hero">
+    <h1>Каталог товаров</h1>
+    <p>Выберите раздел — внутри собраны товары с актуальными ценами.</p>
+  </div>
+
+  @if (loading()) {
+    <p class="catalog-page__state">Загружаем каталог…</p>
+  } @else if (categories().length === 0) {
+    <p class="catalog-page__state">Каталог пока пуст.</p>
+  } @else {
+    <div class="catalog-page__grid">
+      @for (category of categories(); track category.id) {
+        <a class="catalog-card" [routerLink]="['/catalog', category.id]">
+          <h2>{{ category.name }}</h2>
+          @if (category.children.length > 0) {
+            <p>{{ category.children.length }} подраздел(а)</p>
+          } @else {
+            <p>Перейти к товарам</p>
+          }
+        </a>
+      }
+    </div>
+  }
+</section>

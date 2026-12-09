@@ -1,0 +1,102 @@
+<section class="cart-page">
+  <div class="cart-page__heading">
+    <h1>Корзина</h1>
+    @if (!cart.isEmpty()) {
+      <button type="button" class="cart-page__clear" (click)="clear()">
+        Очистить
+      </button>
+    }
+  </div>
+
+  @if (cart.isEmpty()) {
+    <div class="cart-page__empty">
+      <p>Корзина пока пуста.</p>
+      <a routerLink="/">Перейти в каталог</a>
+    </div>
+  } @else {
+    <div class="cart-page__layout">
+      <div class="cart-page__lines">
+        @for (line of cart.lines(); track line.productId) {
+          <article class="cart-line">
+            <a class="cart-line__image-link" [routerLink]="['/product', line.slug || line.productId]">
+              @if (line.photoUrl) {
+                <img [src]="line.photoUrl" [alt]="line.title" loading="lazy" />
+              } @else {
+                <span class="cart-line__placeholder">Нет фото</span>
+              }
+            </a>
+
+            <div class="cart-line__body">
+              <h2>
+                <a [routerLink]="['/product', line.slug || line.productId]">{{ line.title }}</a>
+              </h2>
+
+              @if (!line.available) {
+                <p class="cart-line__warning">Нет в наличии — уточните наличие по телефону.</p>
+              }
+
+              <div class="cart-line__controls">
+                <div class="cart-line__qty">
+                  <button
+                    type="button"
+                    aria-label="Уменьшить количество"
+                    (click)="cart.decrement(line.productId)"
+                  >−</button>
+                  <input
+                    type="number"
+                    min="1"
+                    max="99"
+                    [value]="line.qty"
+                    (change)="onQty(line, $event)"
+                    aria-label="Количество"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Увеличить количество"
+                    (click)="cart.increment(line.productId)"
+                  >+</button>
+                </div>
+
+                <span class="cart-line__price">{{ line.price | price }}</span>
+                <strong class="cart-line__total">{{ lineTotal(line) | price }}</strong>
+
+                <button type="button" class="cart-line__remove" (click)="remove(line)">
+                  Удалить
+                </button>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+
+      <aside class="cart-summary">
+        <h2>Итого</h2>
+        <div class="cart-summary__row">
+          <span>Позиций</span>
+          <span>{{ cart.count() }}</span>
+        </div>
+        <div class="cart-summary__row cart-summary__row--total">
+          <span>Сумма</span>
+          <strong>{{ cart.total() | price }}</strong>
+        </div>
+
+        @if (cart.hasUnavailable()) {
+          <p class="cart-summary__warning">
+            В корзине есть товары без наличия. Онлайн-оформление для них будет недоступно.
+          </p>
+        }
+
+        <button type="button" class="cart-summary__checkout" disabled>
+          Оформить заказ
+        </button>
+
+        <p class="cart-summary__note">
+          Онлайн-оформление скоро заработает. Пока можно позвонить
+          @if (phone) {
+            <a [href]="'tel:' + normalizedPhone">{{ phone }}</a>
+          } и продиктовать список.
+        </p>
+      </aside>
+    </div>
+  }
+</section>

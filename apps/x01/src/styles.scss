@@ -1,57 +1,56 @@
-@forward "../../../libs/app-styles/src/styles/variables.scss" with (
-    $primary-color:  #8c2b5e, // #76d4b9,  // #768dd4 !default,
-    $primary-lighter-color: #ddbfcf, // #9EAFE0 !default
-    $primary-darker-color:#6f1a42,
-    $accent-color: #454e5e,
-    $accent-lighter-color:#c7cacf,
-    $accent-darker-color:#2e3542
-    );
-@use "sass:color";
-@use "../../../libs/app-styles/src/styles/style.scss" as s;
-@use "@angular/material" as mat;
-//  mat.core()- должен быть включен ровно один раз
-@include mat.elevation-classes();
-@include mat.app-background();
+:root {
+  --primary-color: #8c2b5e;
+  --primary-dark: #6f1a42;
+  --accent-color: #454e5e;
+  --background: #f7f7fa;
+  --header-background: #ffffff;
+  --text-color: #22222a;
+  --muted-color: #676772;
+}
 
-// accent --  #656464 #6f6969
-// ligt accent #d1d1d1
-// dark accent #494848 17.04.23
-// primary dark #78267a
+* {
+  box-sizing: border-box;
+}
 
-/* --Основной миксин должен быть включен ровно один раз для вашего приложения,--!! 
-@use '@angular/material' as mat;
-@include mat.core();
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
 
-Angular Material определяет mixin named core , 
-который включает необходимые стили для общих функций,
- используемых несколькими компонентами. 
- Основной миксин должен быть включен ровно один раз для вашего приложения, 
- даже если вы определяете несколько тем. 
- Включение основного миксина несколько раз приведет к дублированию CSS в вашем приложении.
-*/
+body {
+  background: var(--background);
+  color: var(--text-color);
+  font-family:
+    "Segoe UI",
+    Roboto,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
 
-$my-warn: mat.m2-define-palette(s.$mat-warn, main, lighter, darker);
-$my-accent: mat.m2-define-palette(s.$mat-accent, main, lighter, darker);
-$my-primary: mat.m2-define-palette(s.$mat-primary, main, lighter, darker);
-@function HexToRGB($hex) {
-    @return color.channel($hex, "red", $space: rgb),
-        color.channel($hex, "green", $space: rgb),
-        color.channel($hex, "blue", $space: rgb);
-  }
+a {
+  color: var(--primary-color);
+}
 
-$my-theme: mat.m2-define-light-theme(
-    (
-        color: (
-            primary: $my-primary,
-            accent: $my-accent,
-            warn: $my-warn,
-        ),
-        typography: mat.m2-define-typography-config(),
-        density: 0,
-    )
-);
+img {
+  max-width: 100%;
+}
 
-//@include mat.all-component-themes($my-theme);
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
 
-@include s.mixin-mat-component-themes ($my-theme);
-
+:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}

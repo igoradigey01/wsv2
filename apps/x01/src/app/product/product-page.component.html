@@ -1,0 +1,60 @@
+@if (loading()) {
+  <p class="product-page__state">Загружаем товар…</p>
+} @else if (notFound() || !product()) {
+  <section class="product-page__state">
+    <h1>Товар не найден</h1>
+    <p>Возможно, он снят с публикации или ссылка устарела.</p>
+    <a routerLink="/">Вернуться в каталог</a>
+  </section>
+} @else if (product(); as item) {
+  <article class="product-page">
+    <nav class="product-page__breadcrumbs" aria-label="Хлебные крошки">
+      <a routerLink="/">Каталог</a>
+      @if (item.groupId) {
+        <span aria-hidden="true">/</span>
+        <a [routerLink]="['/catalog', item.groupId]">{{ item.group || 'Раздел' }}</a>
+      }
+      <span aria-hidden="true">/</span>
+      <span>{{ item.title }}</span>
+    </nav>
+
+    <div class="product-page__layout">
+      <wsv2-photo-gallery [photos]="item.photos" [title]="item.title" />
+
+      <section class="product-page__info">
+        <h1>{{ item.title }}</h1>
+
+        @if (item.shortDescription) {
+          <p class="product-page__short">{{ item.shortDescription }}</p>
+        }
+
+        <div class="product-page__buy">
+          <span class="product-page__price">{{ item.price | price }}</span>
+          @if (item.inStock) {
+            <span class="product-page__stock product-page__stock--ok">В наличии</span>
+          } @else {
+            <span class="product-page__stock product-page__stock--out">Нет в наличии</span>
+          }
+        </div>
+
+        <button
+          type="button"
+          class="product-page__add"
+          [disabled]="!item.inStock || justAdded()"
+          (click)="addToCart()"
+        >
+          {{ justAdded() ? 'Добавлено в корзину' : item.inStock ? 'В корзину' : 'Нет в наличии' }}
+        </button>
+
+        @if (item.fullDescription) {
+          <div class="product-page__description">
+            <h2>Описание</h2>
+            <p>{{ item.fullDescription }}</p>
+          </div>
+        }
+      </section>
+    </div>
+
+    <wsv2-attributes-list [attributes]="item.attributes" />
+  </article>
+}

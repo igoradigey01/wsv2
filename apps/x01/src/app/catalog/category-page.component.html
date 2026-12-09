@@ -1,0 +1,23 @@
+<section class="category-page">
+  <nav class="category-page__breadcrumbs" aria-label="Хлебные крошки">
+    <a routerLink="/">Каталог</a>
+    @for (crumb of breadcrumbs(); track crumb.id) {
+      <span aria-hidden="true">/</span>
+      <a [routerLink]="['/catalog', crumb.id]">{{ crumb.name }}</a>
+    }
+  </nav>
+
+  <h1>{{ breadcrumbs().at(-1)?.name || 'Раздел каталога' }}</h1>
+
+  @if (loading()) {
+    <p class="category-page__state">Загружаем товары…</p>
+  } @else if (products().length === 0) {
+    <p class="category-page__state">В этом разделе пока нет товаров.</p>
+  } @else {
+    <div class="category-page__grid">
+      @for (product of products(); track product.id) {
+        <wsv2-product-card [product]="product" />
+      }
+    </div>
+  }
+</section>
