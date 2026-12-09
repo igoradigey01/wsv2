@@ -49,6 +49,14 @@ export const appRoutes: Route[] = [
     data: { title: 'Выплата поставщику' },
   },  
   {
+    path: 'nomenclature/card/:id',
+    loadComponent: () =>
+      import('./nomenclature/item-card.component').then(
+        (m) => m.ItemCardComponent,
+      ),
+    data: { title: 'Карточка товара' },
+  },
+  {
     path: 'nomenclature/card',
     loadComponent: () =>
       import('./nomenclature/item-card.component').then(

@@ -101,6 +101,20 @@ describe('QuickCreateItemComponent', () => {
     ]);
   });
 
+  it('создаёт позицию без базовой единицы', () => {
+    const component = fixture.componentInstance;
+    component.setText('name', { target: { value: 'Клей ТЕСТ' } } as unknown as Event);
+    component.setText('code', { target: { value: 'ТЕСТ-0002' } } as unknown as Event);
+    component.setSelect('unitId', { target: { value: '' } } as unknown as Event);
+    component.save();
+
+    const request = httpMock.expectOne({ method: 'POST', url: '/api/nomenclature' });
+    expect(request.request.body.базоваяЕдИзмId).toBeNull();
+
+    request.flush({ id: 43, код: 'ТЕСТ-0002', название: 'Клей ТЕСТ' });
+    fixture.detectChanges();
+  });
+
   it('создаёт позицию и отдаёт результат наружу', () => {
 
 

@@ -69,6 +69,20 @@
     </label>
 
     <label>
+      Статус витрины
+      <select
+        [value]="storefrontStatus() ?? ''"
+        (change)="onStorefrontStatus($event)"
+      >
+        <option value="">— все —</option>
+        <option value="published">На сайте</option>
+        <option value="draft">Черновики</option>
+        <option value="no-photo">Без фото</option>
+        <option value="incomplete">Неоформленные</option>
+      </select>
+    </label>
+
+    <label>
       Дата с
       <input type="date" [value]="dateFrom()" (change)="onDate('from', $event)" />
     </label>
@@ -91,6 +105,7 @@
       <tr>
         <th>Код</th>
         <th>Название</th>
+        <th>Витрина</th>
         <th>Тип</th>
         <th>Группа</th>
         <th>Вид</th>
@@ -104,6 +119,16 @@
         <tr>
           <td class="mono">{{ item.code }}</td>
           <td>{{ item.name }}</td>
+          <td>
+            @if (item.published) {
+              <span class="sf-badge sf-badge--ok">На сайте</span>
+            } @else if (item.hasPhoto) {
+              <span class="sf-badge">Черновик</span>
+            }
+            @if (!item.hasPhoto) {
+              <span class="sf-badge sf-badge--warn">Без фото</span>
+            }
+          </td>
           <td>{{ item.type }}</td>
           <td>{{ item.group }}</td>
           <td>{{ item.kind }}</td>
@@ -140,7 +165,7 @@
         </tr>
       } @empty {
         <tr>
-          <td colspan="8" class="admin-card__empty">Ничего не найдено.</td>
+          <td colspan="9" class="admin-card__empty">Ничего не найдено.</td>
         </tr>
       }
     </tbody>

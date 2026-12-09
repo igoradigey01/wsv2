@@ -117,3 +117,23 @@
     gap: 6px;
   }
 }
+
+.sf-badge {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--c-disabled-bg);
+  color: var(--c-muted-strong);
+  font-size: 0.75rem;
+  white-space: nowrap;
+
+  &--ok {
+    background: color-mix(in srgb, #2e8b57 14%, var(--c-surface));
+    color: #2e8b57;
+  }
+
+  &--warn {
+    background: color-mix(in srgb, #d9822b 14%, var(--c-surface));
+    color: #b56616;
+  }
+}

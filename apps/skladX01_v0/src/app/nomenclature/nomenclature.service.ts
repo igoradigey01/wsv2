@@ -11,7 +11,7 @@ export interface INomenclatureQuickApi {
   код: string;
   артикул?: string | null;
   название: string;
-  едИзм: string;
+  едИзм?: string | null;
   ценаЗакупочная?: number | null;
   ценаПродажная?: number | null;
 }
@@ -85,7 +85,7 @@ export interface ICreateNomenclatureRequest {
   groupId: number | null;
   typeId: number;
   kindId: number | null;
-  unitId: number;
+  unitId: number | null;
   purchasePrice: number | null;
   salePrice: number | null;
   characteristics: ICharacteristicValueRequest[];
@@ -117,7 +117,7 @@ function mapQuick(raw: INomenclatureQuickApi): INomenclatureQuick {
     code: raw.код,
     article: raw.артикул ?? '',
     name: raw.название,
-    unit: raw.едИзм,
+    unit: raw.едИзм ?? '',
     purchasePrice: raw.ценаЗакупочная ?? null,
     salePrice: raw.ценаПродажная ?? null,
   };

@@ -194,11 +194,6 @@ export class QuickCreateItemComponent implements OnInit {
       return;
     }
 
-    if (this.unitId() <= 0) {
-      this.error.set('Выберите базовую единицу измерения.');
-      return;
-    }
-
     this.saving.set(true);
     this.error.set(null);
 
@@ -211,7 +206,7 @@ export class QuickCreateItemComponent implements OnInit {
         groupId: this.groupId(),
         typeId: this.typeId(),
         kindId: this.kindId(),
-        unitId: this.unitId(),
+        unitId: this.unitId() > 0 ? this.unitId() : null,
         purchasePrice: this.purchasePrice(),
         salePrice: this.salePrice(),
         // Пустые значения не отправляем: «— не выбрано —» значит «не задано»,

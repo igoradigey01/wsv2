@@ -13,7 +13,11 @@ import { Router } from '@angular/router';
 import { HelpIconComponent } from '../shared/help-icon.component';
 import type { IHelpRow } from '../shared/help-icon.component';
 import { NomenclatureAdminService } from './nomenclature-admin.service';
-import type { IAdminItem, IReferences } from './nomenclature-admin.service';
+import type {
+  IAdminItem,
+  IReferences,
+  StorefrontStatus,
+} from './nomenclature-admin.service';
 import {
   NOMENCLATURE_GROUP_HELP,
   NOMENCLATURE_KIND_HELP,
@@ -43,6 +47,7 @@ export class AdminItemCardComponent implements OnInit, OnDestroy {
   readonly groupId = signal<number | null>(null);
   readonly kindId = signal<number | null>(null);
   readonly unitId = signal<number | null>(null);
+  readonly storefrontStatus = signal<StorefrontStatus | null>(null);
   readonly dateFrom = signal('');
   readonly dateTo = signal('');
 
@@ -82,6 +87,7 @@ export class AdminItemCardComponent implements OnInit, OnDestroy {
         groupId: this.groupId(),
         kindId: this.kindId(),
         единицаId: this.unitId(),
+        статусВитрины: this.storefrontStatus(),
         датаС: this.dateFrom() || undefined,
         датаПо: this.dateTo() || undefined,
       })
@@ -129,6 +135,12 @@ export class AdminItemCardComponent implements OnInit, OnDestroy {
     this.search();
   }
 
+  onStorefrontStatus(event: Event): void {
+    const raw = (event.target as HTMLSelectElement).value;
+    this.storefrontStatus.set(raw === '' ? null : (raw as StorefrontStatus));
+    this.search();
+  }
+
   onDate(field: 'from' | 'to', event: Event): void {
     const value = (event.target as HTMLInputElement).value;
 
@@ -145,6 +157,7 @@ export class AdminItemCardComponent implements OnInit, OnDestroy {
     this.groupId.set(null);
     this.kindId.set(null);
     this.unitId.set(null);
+    this.storefrontStatus.set(null);
     this.dateFrom.set('');
     this.dateTo.set('');
 
@@ -155,10 +168,10 @@ export class AdminItemCardComponent implements OnInit, OnDestroy {
     this.search();
   }
 
-  /** Открывает старую карточку товара с данными выбранной позиции. */
+  /** Открывает карточку товара по id. */
   edit(item: IAdminItem): void {
     this.service.selectItem(item);
-    this.router.navigate(['/nomenclature/card']);
+    this.router.navigate(['/nomenclature/card', item.id]);
   }
 
   /** Мягкое удаление: позиция остаётся в базе, но исчезает из выбора. */
