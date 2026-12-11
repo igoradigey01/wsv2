@@ -124,5 +124,13 @@ export const appRoutes: Route[] = [
       ),
     data: { title: 'LLM' },
   },
+  {
+    path: 'admin/web-categories',
+    loadComponent: () =>
+      import('./admin/web-categories-admin.component').then(
+        (m) => m.WebCategoriesAdminComponent,
+      ),
+    data: { title: 'Категории сайта' },
+  },
   { path: '**', redirectTo: 'clients' },
 ];

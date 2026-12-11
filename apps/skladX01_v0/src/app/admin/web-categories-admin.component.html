@@ -1,0 +1,207 @@
+<div class="wc">
+  <header class="wc__head">
+    <div>
+      <h1>Категории сайта</h1>
+      <p class="wc__muted">
+        Дерево витрины интернет-магазина. Складские группы остаются отдельно:
+        группа может быть привязана к одной категории.
+      </p>
+    </div>
+    <button type="button" class="wc__primary" (click)="openCreate(null)">
+      + Корневая категория
+    </button>
+  </header>
+
+  @if (error(); as message) {
+    <p class="wc__error">{{ message }}</p>
+  }
+
+  @if (notice(); as message) {
+    <p class="wc__notice">{{ message }}</p>
+  }
+
+  @if (formOpen()) {
+    <form class="wc__form" (submit)="$event.preventDefault(); save()">
+      <div class="wc__form-head">
+        <h2>{{ formTitle() }}</h2>
+        <button type="button" class="wc__link" (click)="cancel()">
+          Закрыть
+        </button>
+      </div>
+
+      <div class="wc__grid">
+        <label>
+          <span>Название</span>
+          <input
+            type="text"
+            maxlength="150"
+            required
+            [value]="formName()"
+            (input)="onName($event)"
+          />
+        </label>
+
+        <label>
+          <span>Slug (ЧПУ)</span>
+          <div class="wc__inline">
+            <input
+              type="text"
+              maxlength="160"
+              placeholder="Пусто — сгенерируется"
+              [value]="formSlug()"
+              (input)="onSlug($event)"
+            />
+            <button type="button" (click)="suggestSlug()">Подобрать</button>
+          </div>
+        </label>
+
+        <label>
+          <span>Родительская категория</span>
+          <select [value]="formParentId() ?? ''" (change)="onParent($event)">
+            <option value="">— Корень —</option>
+            @for (row of parentOptions(); track row.id) {
+              <option [value]="row.id">{{ row.name }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          <span>Складская группа (автокатегория)</span>
+          <select [value]="formGroupId() ?? ''" (change)="onGroup($event)">
+            <option value="">— Не привязывать —</option>
+            @for (group of groups(); track group.id) {
+              <option [value]="group.id">{{ group.name }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          <span>Meta title</span>
+          <input
+            type="text"
+            maxlength="200"
+            [value]="formMetaTitle()"
+            (input)="onMetaTitle($event)"
+          />
+        </label>
+
+        <label>
+          <span>Meta description</span>
+          <textarea
+            rows="3"
+            maxlength="500"
+            [value]="formMetaDescription()"
+            (input)="onMetaDescription($event)"
+          ></textarea>
+        </label>
+      </div>
+
+      <div class="wc__grid">
+        <label class="wc__check">
+          <input
+            type="checkbox"
+            [checked]="formVisible()"
+            (change)="onVisible($event)"
+          />
+          <span>Показывать на сайте</span>
+        </label>
+
+        <div class="wc__cover">
+          <span>Обложка</span>
+          @if (formCoverUrl(); as cover) {
+            <img [src]="cover" alt="Обложка категории" />
+            <button type="button" class="wc__link" (click)="clearCover()">
+              Удалить обложку
+            </button>
+          } @else if (pendingCover(); as file) {
+            <span class="wc__muted">Выбрано: {{ file.name }}</span>
+          } @else {
+            <span class="wc__muted">Файл не выбран</span>
+          }
+          <input type="file" accept="image/*" (change)="onCover($event)" />
+        </div>
+      </div>
+
+      <div class="wc__form-actions">
+        <button type="submit" class="wc__primary" [disabled]="saving()">
+          {{ saving() ? 'Сохранение…' : 'Сохранить' }}
+        </button>
+        <button type="button" (click)="cancel()">Отмена</button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <p class="wc__muted">Загрузка…</p>
+  }
+
+  @if (!loading() && rows().length === 0) {
+    <p class="wc__empty">
+      Категорий пока нет. Создайте корневую категорию и подкатегории.
+    </p>
+  }
+
+  @if (rows().length > 0) {
+    <table class="wc__tree">
+      <thead>
+        <tr>
+          <th>Категория</th>
+          <th>Slug</th>
+          <th>Складская группа</th>
+          <th>Товары</th>
+          <th>Видимость</th>
+          <th class="wc__actions-head">Действия</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr class="wc__row">
+            <td>
+              <div class="wc__name" [style.padding-left.px]="row.level * 20">
+                @if (row.coverUrl) {
+                  <img class="wc__thumb" [src]="row.coverUrl" alt="" />
+                } @else {
+                  <span class="wc__thumb wc__thumb--empty">{{ row.level === 0 ? '▣' : '└' }}</span>
+                }
+                <span>{{ row.name }}</span>
+                @if (row.childCount > 0) {
+                  <span class="wc__muted">({{ row.childCount }})</span>
+                }
+              </div>
+            </td>
+            <td class="wc__mono">{{ row.slug }}</td>
+            <td>{{ row.stockGroupName ?? '—' }}</td>
+            <td>{{ row.productCount }}</td>
+            <td>
+              <button
+                type="button"
+                class="wc__pill"
+                [class.wc__pill--off]="!row.isVisible"
+                (click)="toggleVisibility(row)"
+              >
+                {{ row.isVisible ? 'Видна' : 'Скрыта' }}
+              </button>
+            </td>
+            <td class="wc__actions">
+              <button type="button" class="wc__link" (click)="openCreate(row.id)">
+                + Дочерняя
+              </button>
+              <button type="button" class="wc__link" (click)="openEdit(row)">
+                Изменить
+              </button>
+              <button type="button" class="wc__link" (click)="move(row, 'up')">
+                ↑
+              </button>
+              <button type="button" class="wc__link" (click)="move(row, 'down')">
+                ↓
+              </button>
+              <button type="button" class="wc__link wc__danger" (click)="remove(row)">
+                Удалить
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>

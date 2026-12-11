@@ -10,9 +10,11 @@
   <article class="product-page">
     <nav class="product-page__breadcrumbs" aria-label="Хлебные крошки">
       <a routerLink="/">Каталог</a>
-      @if (item.groupId) {
+      @if (item.categorySlug) {
         <span aria-hidden="true">/</span>
-        <a [routerLink]="['/catalog', item.groupId]">{{ item.group || 'Раздел' }}</a>
+        <a [routerLink]="['/catalog', item.categorySlug]">
+          {{ item.category || 'Раздел' }}
+        </a>
       }
       <span aria-hidden="true">/</span>
       <span>{{ item.title }}</span>

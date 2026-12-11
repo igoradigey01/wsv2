@@ -136,6 +136,17 @@ export interface IStorefrontProduct {
   metaDescription: string | null;
   markup: number | null;
   order: number;
+
+  /** Явная привязка к категории сайта; null — по складской группе. */
+  categoryId: number | null;
+
+  /** Категория, в которую товар попадает по складской группе. */
+  autoCategoryId: number | null;
+  autoCategoryName: string | null;
+
+  /** Итоговая категория на сайте (явная или по группе). */
+  effectiveCategoryName: string | null;
+
   warehousePhotoUrl: string | null;
   photos: IStorefrontPhoto[];
   attributes: IStorefrontAttribute[];
@@ -151,6 +162,7 @@ export interface IUpdateStorefront {
   metaDescription: string | null;
   markup: number | null;
   order: number;
+  categoryId: number | null;
   attributes: Array<{ name: string; value: string; order: number }>;
 }
 
@@ -286,6 +298,10 @@ interface IStorefrontProductApi {
   seoОписание?: string | null;
   наценка?: number | null;
   порядок: number;
+  категорияСайтаId?: number | null;
+  автоКатегорияId?: number | null;
+  автоКатегорияНазвание?: string | null;
+  эффективнаяКатегорияНазвание?: string | null;
   складскоеФотоУрл?: string | null;
   фотографии?: IStorefrontPhotoApi[];
   атрибуты?: IStorefrontAttributeApi[];
@@ -500,6 +516,7 @@ export class NomenclatureAdminService {
       seoОписание: dto.metaDescription,
       наценка: dto.markup,
       порядок: dto.order,
+      категорияСайтаId: dto.categoryId,
       атрибуты: dto.attributes.map((item) => ({
         название: item.name,
         значение: item.value,
@@ -577,6 +594,10 @@ export class NomenclatureAdminService {
       metaDescription: raw.seoОписание ?? null,
       markup: raw.наценка ?? null,
       order: raw.порядок,
+      categoryId: raw.категорияСайтаId ?? null,
+      autoCategoryId: raw.автоКатегорияId ?? null,
+      autoCategoryName: raw.автоКатегорияНазвание ?? null,
+      effectiveCategoryName: raw.эффективнаяКатегорияНазвание ?? null,
       warehousePhotoUrl: raw.складскоеФотоУрл ?? null,
       photos: (raw.фотографии ?? []).map((photo) => this.mapPhoto(photo)),
       attributes: (raw.атрибуты ?? []).map((attribute) => ({

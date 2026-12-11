@@ -25,6 +25,8 @@ import type {
   IUpdateNomenclatureCard,
   IUpdateStorefront,
 } from './nomenclature-admin.service';
+import { WebCategoriesService } from '../storefront/web-categories.service';
+import type { IWebCategory } from '../storefront/web-categories.service';
 import {
   NOMENCLATURE_GROUP_HELP,
   NOMENCLATURE_KIND_HELP,
@@ -41,6 +43,7 @@ type TTabKey = 'general' | 'web' | 'photos' | 'attributes';
 })
 export class ItemCardComponent implements OnInit {
   private readonly admin = inject(NomenclatureAdminService);
+  private readonly webCategories = inject(WebCategoriesService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -49,6 +52,15 @@ export class ItemCardComponent implements OnInit {
   readonly item = signal<INomenclatureCard | null>(null);
   readonly storefront = signal<IStorefrontProduct | null>(null);
   readonly refs = signal<IReferences | null>(null);
+  readonly categoryOptions = signal<IWebCategory[]>([]);
+
+  readonly categorySelectOptions = computed(() =>
+    this.categoryOptions().map((category) => ({
+      id: category.id,
+      level: category.level,
+      label: `${'\u00A0\u00A0\u00A0\u00A0'.repeat(category.level)}${category.name}`,
+    })),
+  );
 
   readonly activeTab = signal<TTabKey>('general');
   readonly loading = signal(true);
@@ -73,6 +85,11 @@ export class ItemCardComponent implements OnInit {
     this.admin.references().subscribe({
       next: (refs) => this.refs.set(refs),
       error: () => this.error.set('Не удалось загрузить справочники.'),
+    });
+
+    this.webCategories.list().subscribe({
+      next: (rows) => this.categoryOptions.set(rows),
+      error: () => this.categoryOptions.set([]),
     });
 
     this.route.paramMap
@@ -229,6 +246,20 @@ export class ItemCardComponent implements OnInit {
 
   onPublished(event: Event): void {
     this.patchStorefront({ published: (event.target as HTMLInputElement).checked });
+  }
+
+  onWebCategory(event: Event): void {
+    const raw = (event.target as HTMLSelectElement).value;
+
+    this.patchStorefront({ categoryId: raw === '' ? null : Number(raw) });
+  }
+
+  bindAutoCategory(): void {
+    const autoId = this.storefront()?.autoCategoryId;
+
+    if (autoId != null) {
+      this.patchStorefront({ categoryId: autoId });
+    }
   }
 
   generateSlug(): void {
@@ -528,6 +559,7 @@ export class ItemCardComponent implements OnInit {
       metaDescription: storefront.metaDescription?.trim() || null,
       markup: storefront.markup,
       order: storefront.order,
+      categoryId: storefront.categoryId,
       attributes: storefront.attributes
         .map((row, index) => ({
           name: row.name.trim(),

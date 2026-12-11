@@ -5,6 +5,28 @@ export interface ShopCategory {
   children: ShopCategory[];
 }
 
+/** Узел публичного дерева витринных категорий. */
+export interface ShopWebCategory {
+  id: number;
+  parentId?: number | null;
+  name: string;
+  slug: string;
+  coverUrl?: string | null;
+  productCount: number;
+  children: ShopWebCategory[];
+}
+
+export interface ShopCategoryBreadcrumb {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+export interface ShopCategoryPage {
+  category: ShopWebCategory;
+  breadcrumbs: ShopCategoryBreadcrumb[];
+}
+
 export interface ShopProductListItem {
   id: number;
   slug?: string | null;
@@ -43,6 +65,9 @@ export interface ShopProduct {
   price?: number | null;
   groupId?: number | null;
   group?: string | null;
+  categoryId?: number | null;
+  category?: string | null;
+  categorySlug?: string | null;
   unit?: string | null;
   inStock: boolean;
   stock: number;

@@ -3,21 +3,43 @@
     <a routerLink="/">Каталог</a>
     @for (crumb of breadcrumbs(); track crumb.id) {
       <span aria-hidden="true">/</span>
-      <a [routerLink]="['/catalog', crumb.id]">{{ crumb.name }}</a>
+      <a [routerLink]="['/catalog', crumb.slug]">{{ crumb.name }}</a>
     }
   </nav>
 
-  <h1>{{ breadcrumbs().at(-1)?.name || 'Раздел каталога' }}</h1>
-
-  @if (loading()) {
-    <p class="category-page__state">Загружаем товары…</p>
-  } @else if (products().length === 0) {
-    <p class="category-page__state">В этом разделе пока нет товаров.</p>
+  @if (notFound()) {
+    <h1>Раздел не найден</h1>
+    <p class="category-page__state">
+      Такой категории нет или она скрыта.
+      <a routerLink="/">Вернуться в каталог</a>
+    </p>
   } @else {
-    <div class="category-page__grid">
-      @for (product of products(); track product.id) {
-        <wsv2-product-card [product]="product" />
-      }
-    </div>
+    <h1>{{ category()?.name || 'Раздел каталога' }}</h1>
+
+    @if ((category()?.children?.length ?? 0) > 0) {
+      <div class="category-page__subs">
+        @for (child of category()?.children ?? []; track child.id) {
+          <a class="sub-card" [routerLink]="['/catalog', child.slug]">
+            @if (child.coverUrl) {
+              <img class="sub-card__cover" [src]="child.coverUrl" [alt]="child.name" loading="lazy" />
+            }
+            <span class="sub-card__name">{{ child.name }}</span>
+            <span class="sub-card__count">{{ child.productCount }} тов.</span>
+          </a>
+        }
+      </div>
+    }
+
+    @if (loading()) {
+      <p class="category-page__state">Загружаем товары…</p>
+    } @else if (products().length === 0) {
+      <p class="category-page__state">В этом разделе пока нет товаров.</p>
+    } @else {
+      <div class="category-page__grid">
+        @for (product of products(); track product.id) {
+          <wsv2-product-card [product]="product" />
+        }
+      </div>
+    }
   }
 </section>

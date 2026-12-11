@@ -8,9 +8,11 @@ import type {
   CartValidationItem,
   ShopAttribute,
   ShopCategory,
+  ShopCategoryPage,
   ShopPhoto,
   ShopProduct,
   ShopProductListItem,
+  ShopWebCategory,
 } from './models';
 
 interface RawGroup {
@@ -22,6 +24,32 @@ interface RawGroup {
 
 interface RawCatalog {
   группы?: RawGroup[];
+}
+
+interface RawWebCategory {
+  id: number;
+  родительId?: number | null;
+  название: string;
+  slug: string;
+  обложкаУрл?: string | null;
+  порядок: number;
+  количествоТоваров: number;
+  дети?: RawWebCategory[];
+}
+
+interface RawCategoryTree {
+  категории?: RawWebCategory[];
+}
+
+interface RawCategoryBreadcrumb {
+  id: number;
+  название: string;
+  slug: string;
+}
+
+interface RawCategoryPage {
+  категория: RawWebCategory;
+  хлебныеКрошки?: RawCategoryBreadcrumb[];
 }
 
 interface RawListItem {
@@ -41,6 +69,9 @@ interface RawProduct extends RawListItem {
   полноеОписание?: string | null;
   metaTitle?: string | null;
   metaDescription?: string | null;
+  категорияId?: number | null;
+  категория?: string | null;
+  категорияSlug?: string | null;
   вНаличии: boolean;
   остаток: number;
   фотографии?: RawPhoto[];
@@ -91,6 +122,66 @@ export class ShopApiService {
       map((data) => (data.группы ?? []).map((group) => this.mapCategory(group))),
       catchError(() => of([])),
     );
+  }
+
+  /** Публичное дерево витринных категорий (только видимые). */
+  getWebCategories(): Observable<ShopWebCategory[]> {
+    return this.http.get<RawCategoryTree>(this.url('categories')).pipe(
+      map((data) =>
+        (data.категории ?? []).map((category) => this.mapWebCategory(category)),
+      ),
+      catchError(() => of([])),
+    );
+  }
+
+  /** Категория по slug или числовому id: узел, дети и крошки. */
+  getWebCategory(value: string): Observable<ShopCategoryPage | null> {
+    const key = value.trim();
+
+    if (!key) {
+      return of(null);
+    }
+
+    return this.http
+      .get<RawCategoryPage>(this.url(`categories/${encodeURIComponent(key)}`))
+      .pipe(
+        map((raw) => ({
+          category: this.mapWebCategory(raw.категория),
+          breadcrumbs: (raw.хлебныеКрошки ?? []).map((crumb) => ({
+            id: crumb.id,
+            name: crumb.название,
+            slug: crumb.slug,
+          })),
+        })),
+        catchError(() => of(null)),
+      );
+  }
+
+  /** Опубликованные товары категории и её подкатегорий. */
+  getProductsByCategory(
+    value: string,
+    limit = 200,
+    offset = 0,
+  ): Observable<ShopProductListItem[]> {
+    const key = value.trim();
+    const id = Number(key);
+
+    let params = new HttpParams()
+      .set('limit', String(limit))
+      .set('offset', String(offset));
+
+    if (Number.isInteger(id) && id > 0) {
+      params = params.set('categoryId', String(id));
+    } else {
+      params = params.set('categorySlug', key);
+    }
+
+    return this.http
+      .get<RawListItem[]>(this.url('products'), { params })
+      .pipe(
+        map((items) => (items ?? []).map((item) => this.mapListItem(item))),
+        catchError(() => of([])),
+      );
   }
 
   getProducts(
@@ -191,6 +282,18 @@ export class ShopApiService {
     };
   }
 
+  private mapWebCategory(raw: RawWebCategory): ShopWebCategory {
+    return {
+      id: raw.id,
+      parentId: raw.родительId ?? null,
+      name: raw.название,
+      slug: raw.slug,
+      coverUrl: this.absolutePhotoUrl(raw.обложкаУрл) ?? null,
+      productCount: raw.количествоТоваров ?? 0,
+      children: (raw.дети ?? []).map((child) => this.mapWebCategory(child)),
+    };
+  }
+
   private mapListItem(raw: RawListItem): ShopProductListItem {
     return {
       id: raw.id,
@@ -218,6 +321,9 @@ export class ShopApiService {
       price: raw.цена ?? null,
       groupId: raw.группаId ?? null,
       group: raw.группа ?? null,
+      categoryId: raw.категорияId ?? null,
+      category: raw.категория ?? null,
+      categorySlug: raw.категорияSlug ?? null,
       unit: raw.едИзм ?? null,
       inStock: raw.вНаличии,
       stock: raw.остаток,

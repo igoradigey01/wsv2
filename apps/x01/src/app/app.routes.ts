@@ -7,7 +7,7 @@ export const appRoutes: Route[] = [
       import('./catalog/catalog-page.component').then((m) => m.CatalogPageComponent),
   },
   {
-    path: 'catalog/:groupId',
+    path: 'catalog/:slug',
     loadComponent: () =>
       import('./catalog/category-page.component').then((m) => m.CategoryPageComponent),
   },

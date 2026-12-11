@@ -5,7 +5,7 @@ import { CompanyInformationService } from '@wsv2/app-config';
 
 import { ShopApiService } from '../core/shop-api.service';
 import { SeoService } from '../core/seo.service';
-import type { ShopCategory } from '../core/models';
+import type { ShopWebCategory } from '../core/models';
 
 @Component({
   selector: 'wsv2-catalog-page',
@@ -19,14 +19,14 @@ export class CatalogPageComponent {
   private readonly seo = inject(SeoService);
   private readonly company = inject(CompanyInformationService);
 
-  readonly categories = signal<ShopCategory[]>([]);
+  readonly categories = signal<ShopWebCategory[]>([]);
   readonly loading = signal(true);
 
   constructor() {
     const companyName = this.company.company_name || 'Магазин';
     this.seo.set(`Каталог — ${companyName}`, this.company.company_activities);
 
-    this.shop.getCategories().subscribe((categories) => {
+    this.shop.getWebCategories().subscribe((categories) => {
       this.categories.set(categories);
       this.loading.set(false);
     });

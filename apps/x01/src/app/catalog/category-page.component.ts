@@ -12,7 +12,11 @@ import { CompanyInformationService } from '@wsv2/app-config';
 
 import { ShopApiService } from '../core/shop-api.service';
 import { SeoService } from '../core/seo.service';
-import type { ShopCategory, ShopProductListItem } from '../core/models';
+import type {
+  ShopCategoryBreadcrumb,
+  ShopProductListItem,
+  ShopWebCategory,
+} from '../core/models';
 import { ProductCardComponent } from './product-card.component';
 
 @Component({
@@ -29,79 +33,54 @@ export class CategoryPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly categories = signal<ShopCategory[]>([]);
-  readonly breadcrumbs = signal<ShopCategory[]>([]);
+  readonly category = signal<ShopWebCategory | null>(null);
+  readonly breadcrumbs = signal<ShopCategoryBreadcrumb[]>([]);
   readonly products = signal<ShopProductListItem[]>([]);
   readonly loading = signal(true);
-  readonly groupId = signal(0);
+  readonly notFound = signal(false);
 
   constructor() {
-    this.shop.getCategories().subscribe((categories) => {
-      this.categories.set(categories);
-      this.syncGroup();
-    });
-
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((params) => {
-        const id = Number(params.get('groupId'));
-        this.groupId.set(Number.isFinite(id) ? id : 0);
-        this.syncGroup();
-        this.loadProducts();
-      });
+      .subscribe((params) => this.load(params.get('slug') ?? ''));
   }
 
-  private syncGroup(): void {
-    const id = this.groupId();
-
-    if (!id) {
-      return;
-    }
-
-    const path = findPath(this.categories(), id);
-    this.breadcrumbs.set(path);
-
-    const group = path.at(-1);
-    const companyName = this.company.company_name || 'Магазин';
-
-    if (group) {
-      this.seo.set(
-        `${group.name} — ${companyName}`,
-        `Товары раздела «${group.name}» в каталоге ${companyName}.`,
-      );
-    }
-  }
-
-  private loadProducts(): void {
-    const id = this.groupId();
-
-    if (!id) {
+  private load(slug: string): void {
+    if (!slug) {
+      this.notFound.set(true);
+      this.loading.set(false);
       return;
     }
 
     this.loading.set(true);
-    this.shop.getProducts(id, null, 200).subscribe((products) => {
-      this.products.set(products);
-      this.loading.set(false);
+    this.notFound.set(false);
+    this.category.set(null);
+    this.products.set([]);
+    this.breadcrumbs.set([]);
+
+    this.shop.getWebCategory(slug).subscribe((page) => {
+      if (!page) {
+        this.notFound.set(true);
+        this.loading.set(false);
+        return;
+      }
+
+      this.category.set(page.category);
+      this.breadcrumbs.set(page.breadcrumbs);
+      this.applySeo(page.category);
+
+      this.shop.getProductsByCategory(slug, 200).subscribe((products) => {
+        this.products.set(products);
+        this.loading.set(false);
+      });
     });
   }
-}
 
-function findPath(
-  categories: ReadonlyArray<ShopCategory>,
-  id: number,
-): ShopCategory[] {
-  for (const category of categories) {
-    if (category.id === id) {
-      return [category];
-    }
-
-    const childPath = findPath(category.children, id);
-
-    if (childPath.length > 0) {
-      return [category, ...childPath];
-    }
+  private applySeo(category: ShopWebCategory): void {
+    const companyName = this.company.company_name || 'Магазин';
+    this.seo.set(
+      `${category.name} — ${companyName}`,
+      `Товары раздела «${category.name}» в каталоге ${companyName}.`,
+    );
   }
-
-  return [];
 }

@@ -11,14 +11,39 @@
   } @else {
     <div class="catalog-page__grid">
       @for (category of categories(); track category.id) {
-        <a class="catalog-card" [routerLink]="['/catalog', category.id]">
-          <h2>{{ category.name }}</h2>
+        <article class="catalog-card">
+          <a class="catalog-card__link" [routerLink]="['/catalog', category.slug]">
+            @if (category.coverUrl) {
+              <img
+                class="catalog-card__cover"
+                [src]="category.coverUrl"
+                [alt]="category.name"
+                loading="lazy"
+              />
+            } @else {
+              <div class="catalog-card__cover catalog-card__cover--empty" aria-hidden="true">
+                {{ category.name.slice(0, 1) }}
+              </div>
+            }
+            <div class="catalog-card__body">
+              <h2>{{ category.name }}</h2>
+              <p>
+                {{ category.productCount }}
+                {{ category.productCount === 1 ? 'товар' : 'товаров' }}
+              </p>
+            </div>
+          </a>
+
           @if (category.children.length > 0) {
-            <p>{{ category.children.length }} подраздел(а)</p>
-          } @else {
-            <p>Перейти к товарам</p>
+            <ul class="catalog-card__children">
+              @for (child of category.children; track child.id) {
+                <li>
+                  <a [routerLink]="['/catalog', child.slug]">{{ child.name }}</a>
+                </li>
+              }
+            </ul>
           }
-        </a>
+        </article>
       }
     </div>
   }

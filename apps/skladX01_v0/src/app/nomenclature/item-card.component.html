@@ -421,6 +421,45 @@
 
           <div class="item-card__columns">
             <fieldset class="item-card__group">
+              <legend>Категория на сайте</legend>
+              <label class="item-card__field">
+                <span>Категория витрины</span>
+                <select
+                  [value]="web.categoryId ?? ''"
+                  (change)="onWebCategory($event)"
+                >
+                  <option value="">
+                    Автоматически по складской группе{{
+                      web.autoCategoryName
+                        ? ': ' + web.autoCategoryName
+                        : ' (группа не привязана)'
+                    }}
+                  </option>
+                  @for (category of categorySelectOptions(); track category.id) {
+                    <option [value]="category.id">{{ category.label }}</option>
+                  }
+                </select>
+              </label>
+              @if (web.autoCategoryId !== null) {
+                <div class="item-card__inline">
+                  <button type="button" (click)="bindAutoCategory()">
+                    Привязать к «{{ web.autoCategoryName }}»
+                  </button>
+                </div>
+              }
+              <p class="item-card__hint">
+                Явная категория имеет приоритет. Если оставить «Автоматически»,
+                товар попадёт в категорию, привязанную к его складской группе.
+              </p>
+              <p class="item-card__hint">
+                Итоговая категория сейчас:
+                <strong>{{ web.effectiveCategoryName ?? 'не задана' }}</strong>
+              </p>
+            </fieldset>
+          </div>
+
+          <div class="item-card__columns">
+            <fieldset class="item-card__group">
               <legend>Описания</legend>
               <label class="item-card__field">
                 <span>Краткое описание (каталог)</span>
