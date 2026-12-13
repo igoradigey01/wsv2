@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CartStore } from '../core/cart.store';
 import { ShopApiService } from '../core/shop-api.service';
 import { SeoService } from '../core/seo.service';
+import { PUBLIC_ORIGIN } from '../core/ssr-tokens';
 import type { ShopProduct } from '../core/models';
 import { PricePipe } from '../shared/price.pipe';
 import { AttributesListComponent } from './attributes-list.component';
@@ -34,6 +35,7 @@ export class ProductPageComponent {
   private readonly seo = inject(SeoService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly publicOrigin = inject(PUBLIC_ORIGIN);
   private timer?: ReturnType<typeof setTimeout>;
 
   readonly product = signal<ShopProduct | null>(null);
@@ -97,8 +99,18 @@ export class ProductPageComponent {
       this.seo.set(
         product.metaTitle || product.title,
         product.metaDescription || product.shortDescription,
-        `${window.location.origin}/product/${product.slug || product.id}`,
+        this.canonical(`/product/${product.slug || product.id}`),
       );
     });
+  }
+
+  /** canonical: в браузере — из location, на сервере — из PUBLIC_ORIGIN. */
+  private canonical(path: string): string | null {
+    const origin =
+      typeof window !== 'undefined' && window.location
+        ? window.location.origin
+        : this.publicOrigin;
+
+    return origin ? `${origin.replace(/\/+$/, '')}${path}` : null;
   }
 }

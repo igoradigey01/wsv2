@@ -1,7 +1,7 @@
 import { provideAppInitializer } from '@angular/core';
 import type { ApplicationConfig } from '@angular/core';
 import { inject } from '@angular/core';
-import { HttpClient, provideHttpClient, withXhr } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import {
   CompanyInformationService,
   EnvironmentService,
@@ -15,10 +15,12 @@ import { tap } from 'rxjs/operators';
 
 import { environment } from '../environments/environment';
 import { appRoutes } from './app.routes';
+import { ssrUrlInterceptor } from './core/ssr-url.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideHttpClient(withXhr()),
+    // withFetch: XHR в Node нет, SSR и извлечение маршрутов работают только через fetch
+    provideHttpClient(withFetch(), withInterceptors([ssrUrlInterceptor])),
     provideAppInitializer(() => {
       const environmentService = inject(EnvironmentService);
       const http = inject(HttpClient);

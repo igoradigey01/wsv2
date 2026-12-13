@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RESPONSE_INIT } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 @Component({
@@ -24,4 +25,14 @@ import { RouterLink } from '@angular/router';
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class NotFoundComponent {}
+export class NotFoundComponent {
+  constructor() {
+    // При серверном рендеринге отдаём честный HTTP 404, иначе поисковики
+    // индексируют «мягкие» 404 (200 + страница об ошибке).
+    const responseInit = inject(RESPONSE_INIT, { optional: true });
+
+    if (responseInit) {
+      responseInit.status = 404;
+    }
+  }
+}
