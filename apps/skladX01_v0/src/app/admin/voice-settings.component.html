@@ -1,0 +1,225 @@
+<section class="voice-admin">
+  <header class="voice-admin__head">
+    <h1>
+      Голосовой ввод
+      <app-help-icon title="Режимы голосового ввода" [rows]="helpRows" />
+    </h1>
+    <a class="voice-admin__link" routerLink="/help">Справка для оператора →</a>
+  </header>
+
+  <p class="voice-admin__status" [attr.data-state]="stateClass()">
+    <span class="voice-admin__dot" aria-hidden="true"></span>
+    <span>{{ stateText() }}</span>
+  </p>
+
+  <section class="voice-admin__card">
+    <h2>Режим</h2>
+    <p class="voice-admin__hint">
+      Режим действует на всех страницах и сохраняется в этом браузере.
+    </p>
+
+    <div class="voice-admin__modes">
+      @for (option of modes; track option.value) {
+        <button
+          type="button"
+          class="voice-admin__mode"
+          [class.voice-admin__mode--active]="mode() === option.value"
+          [attr.aria-pressed]="mode() === option.value"
+          (click)="select(option.value)"
+        >
+          <span class="voice-admin__mode-head">
+            <strong>{{ option.title }}</strong>
+            <span class="voice-admin__badge">{{ option.badge }}</span>
+          </span>
+          <span class="voice-admin__mode-text">{{ option.description }}</span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <section class="voice-admin__card">
+    <h2>Состояние каналов</h2>
+
+    <div class="voice-admin__channels">
+      <div class="voice-admin__channel">
+        <span class="voice-admin__channel-name">Браузер (Web Speech API)</span>
+        <span
+          class="voice-admin__pill"
+          [attr.data-ok]="browserSupported()"
+        >
+          {{ browserSupported() ? 'поддерживается' : 'не поддерживается' }}
+        </span>
+        <span class="voice-admin__muted">
+          Живой текст, аудио уходит в облако браузера, нужен интернет.
+        </span>
+      </div>
+
+      <div class="voice-admin__channel">
+        <span class="voice-admin__channel-name">X-01 Whisper (локально)</span>
+        <span class="voice-admin__pill" [attr.data-ok]="server()?.available">
+          {{ serverState() }}
+        </span>
+        @if (server(); as current) {
+          <span class="voice-admin__muted">
+            модель: <code>{{ current.model || '—' }}</code>
+            · адрес: <code>{{ current.endpoint || '—' }}</code>
+            · {{ checkedAtText() }}
+          </span>
+        } @else {
+          <span class="voice-admin__muted">{{ checkedAtText() }}</span>
+        }
+      </div>
+    </div>
+
+    @if (statusError()) {
+      <p class="voice-admin__error">{{ statusError() }}</p>
+    }
+
+    <button
+      type="button"
+      class="voice-admin__primary"
+      [disabled]="checking()"
+      (click)="check()"
+    >
+      {{ checking() ? 'Проверяем…' : 'Проверить' }}
+    </button>
+  </section>
+
+  <section class="voice-admin__card">
+    <h2>Как устроены два пайплайна</h2>
+
+    <div class="voice-admin__schemes">
+      <div class="voice-admin__scheme">
+        <h3>Браузерный режим (Web Speech API)</h3>
+        <ol>
+          <li>Микрофон → <code>SpeechRecognition</code> в браузере.</li>
+          <li>Браузер отправляет аудио в облако (Google/Microsoft).</li>
+          <li>Готовый текст возвращается прямо в поле ввода — по мере диктовки.</li>
+        </ol>
+        <p class="voice-admin__muted">
+          Быстро и без нагрузки на видеокарту, но требует интернет и разрешение
+          на микрофон; аудио покидает машину.
+        </p>
+      </div>
+
+      <div class="voice-admin__scheme">
+        <h3>Серверный режим (X-01 Whisper)</h3>
+        <ol>
+          <li><code>WavRecorder</code> пишет WAV 16 кГц, моно, 16 бит (до 60 с).</li>
+          <li>
+            <code>POST /api/recognition/transcribe</code> → SkladApi →
+            <code>x01-whisper-dev</code>.
+          </li>
+          <li>
+            Faster-Whisper расшифровывает запись, текст возвращается после
+            остановки записи.
+          </li>
+        </ol>
+        <p class="voice-admin__muted">
+          Приватно и работает без интернета; первый запрос после простоя грузит
+          модель до 85 секунд.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="voice-admin__card">
+    <h2>Сравнение режимов</h2>
+
+    <div class="voice-admin__table-wrap">
+      <table class="voice-admin__table">
+        <thead>
+          <tr>
+            <th>Свойство</th>
+            <th>Браузер</th>
+            <th>X-01 Whisper</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Скорость</td>
+            <td>Потоковый текст, доли секунды</td>
+            <td>После остановки: доли секунды на прогретой модели</td>
+          </tr>
+          <tr>
+            <td>Приватность</td>
+            <td>Аудио уходит в облако браузера</td>
+            <td>Аудио остаётся в локальной сети</td>
+          </tr>
+          <tr>
+            <td>Интернет</td>
+            <td>Обязателен</td>
+            <td>Не нужен</td>
+          </tr>
+          <tr>
+            <td>Нагрузка</td>
+            <td>Нет (облако)</td>
+            <td>Видеокарта/CPU машины с контейнером</td>
+          </tr>
+          <tr>
+            <td>Качество русского</td>
+            <td>Зависит от браузера</td>
+            <td>Модель Systran/faster-whisper-small, стабильное</td>
+          </tr>
+          <tr>
+            <td>Первый запуск</td>
+            <td>Мгновенно</td>
+            <td>До 85 с — холодная загрузка модели</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="voice-admin__card">
+    <h2>Контейнер распознавания</h2>
+    <p class="voice-admin__hint">
+      Сервис <code>x01-whisper-dev</code> описан в
+      <code>/mnt/developer/postgres-dev/docker-compose.yml</code>, слушает
+      <code>127.0.0.1:8010</code>, модель кэшируется в томе
+      <code>whisper-cache</code>. SkladApi обращается к нему по
+      <code>Whisper:Endpoint</code>.
+    </p>
+
+    <pre class="voice-admin__code"><code>cd /mnt/developer/postgres-dev
+docker compose up -d whisper
+curl -s http://127.0.0.1:8010/health
+docker logs -f x01-whisper-dev</code></pre>
+
+    <p class="voice-admin__hint">
+      Проверка из API: <code>curl -s http://127.0.0.1:5240/api/health</code> —
+      блок <code>whisper</code> должен показать
+      <code>configured: true</code> и <code>available: true</code>.
+    </p>
+  </section>
+
+  <section class="voice-admin__card voice-admin__card--help">
+    <h2>Если что-то не работает</h2>
+    <ul>
+      <li>
+        <strong>«Голосовой ввод не поддерживается этим браузером»</strong> —
+        в браузере нет Web Speech API. Выберите режим «X-01 Whisper» или
+        «Авто».
+      </li>
+      <li>
+        <strong>«Нет доступа к микрофону»</strong> — разрешите микрофон в
+        настройках сайта (значок замка в адресной строке) и перезагрузите
+        страницу.
+      </li>
+      <li>
+        <strong>«Локальный X-01 Whisper выключен»</strong> — в настройках
+        SkladApi пуст <code>Whisper:Endpoint</code>; задайте
+        <code>http://127.0.0.1:8010</code> и перезапустите API.
+      </li>
+      <li>
+        <strong>«Не ответил за отведённое время»</strong> — модель выгрузилась
+        после простоя и грузится заново. Подождите и повторите запись; таймаут
+        клиента — 120 секунд.
+      </li>
+      <li>
+        <strong>«Речь не распознана»</strong> — запись пустая или слишком
+        тихая. Говорите ближе к микрофону; VAD отбрасывает тишину.
+      </li>
+    </ul>
+  </section>
+</section>

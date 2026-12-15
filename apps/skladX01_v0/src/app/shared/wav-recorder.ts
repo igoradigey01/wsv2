@@ -1,20 +1,31 @@
+import { Injectable } from '@angular/core';
+
 import { chunksToWav, TARGET_SAMPLE_RATE } from './wav-encoder';
 
 type AudioContextCtor = typeof AudioContext;
 
-/** Запись с микрофона сразу в WAV 16 кГц, моно, 16 бит — формат, который понимает Whisper. */
+/** Предохранитель: дольше минуты запись не держим. */
+export const MAX_RECORDING_MS = 60_000;
+
+/**
+ * Запись с микрофона сразу в WAV 16 кГц, моно, 16 бит — формат, который
+ * понимает Whisper. Используется серверным режимом голосового ввода.
+ */
+@Injectable({ providedIn: 'root' })
 export class WavRecorder {
   private context: AudioContext | null = null;
   private stream: MediaStream | null = null;
   private processor: ScriptProcessorNode | null = null;
   private source: MediaStreamAudioSourceNode | null = null;
   private chunks: Float32Array[] = [];
+  private limitTimer: ReturnType<typeof setTimeout> | null = null;
 
   get active(): boolean {
     return this.context !== null;
   }
 
-  async start(): Promise<void> {
+  /** `onMaxDuration` вызывается, если запись дошла до лимита длительности. */
+  async start(onMaxDuration?: () => void): Promise<void> {
     if (this.active) {
       return;
     }
@@ -60,6 +71,11 @@ export class WavRecorder {
     this.source.connect(this.processor);
     // Без подключения к destination onaudioprocess в части браузеров не вызывается.
     this.processor.connect(this.context.destination);
+
+    this.limitTimer = setTimeout(() => {
+      this.limitTimer = null;
+      onMaxDuration?.();
+    }, MAX_RECORDING_MS);
   }
 
   /** Останавливает запись и отдаёт готовый WAV. */
@@ -91,6 +107,11 @@ export class WavRecorder {
   }
 
   private reset(): void {
+    if (this.limitTimer !== null) {
+      clearTimeout(this.limitTimer);
+      this.limitTimer = null;
+    }
+
     this.processor?.disconnect();
     this.source?.disconnect();
     this.releaseStream();

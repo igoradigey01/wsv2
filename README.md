@@ -262,7 +262,9 @@ DTO (`IClientApi`) маппится в модель с латинскими по
   in another nx process» после `kill` лечится `npx nx reset`.
 - **Микрофон.** `getUserMedia` работает только в secure context: `serve:development`
   слушает `127.0.0.1`, для телефона нужен `serve:mobile` (`host: 0.0.0.0`,
-  `ssl: true`) и разовое принятие самоподписанного сертификата.
+  `ssl: true`) и разовое принятие самоподписанного сертификата. Это касается
+  серверного режима (`WavRecorder`); Web Speech API тоже требует разрешения на
+  микрофон.
 - **Единицы измерения.** В справочнике нет «рулон» и «мешок» — `unit-matcher.ts`
   вернёт `null`, единицу выбирают вручную. Автовыбор вида может открыть
   обязательные характеристики: сохранение не пройдёт, пока их не заполнят.
@@ -300,6 +302,47 @@ DTO (`IClientApi`) маппится в модель с латинскими по
 Запросы идут через dev-прокси `/api` → `http://localhost:5240`
 (`apps/skladX01_v0/proxy.conf.json`). Бэкенд-часть (эндпоинты, хранение
 `llm-settings.json`, приоритет конфигурации) — в `SkladApi/README.md`.
+
+## Голосовой ввод в `apps/skladX01_v0`
+
+Кнопка 🎤 на страницах накладной (`invoice-page`) и прихода (`receipt-page`)
+работает в одном из трёх режимов (`shared/voice-mode.service.ts`, ключ
+`x01.voice-mode` в `localStorage`, по умолчанию `auto`):
+
+- **`auto`** — сначала Web Speech API. Если браузера нет в списке
+  поддерживаемых (`SpeechRecognition`/`webkitSpeechRecognition` отсутствует)
+  или браузер вернул `network` / `service-not-allowed`, ввод автоматически
+  переходит на локальный X-01 Whisper. Ошибка доступа `not-allowed`
+  фолбэком **не** считается — показывается сообщение про разрешение.
+- **`browser`** — только Web Speech API: живой текст, аудио уходит в облако
+  браузера.
+- **`server`** — `WavRecorder` пишет WAV 16 кГц, моно, 16 бит (лимит 60 с) и
+  отправляет его в `POST /api/recognition/transcribe`; текст дописывается в поле
+  после остановки записи.
+
+Устройство:
+
+- `shared/speech.service.ts` — общий тумблер `toggle/start/stop`, сигналы
+  `isListening`, `isTranscribing`, `provider`, `error`, `notice`;
+- `shared/wav-recorder.ts` — `@Injectable`-рекордер (getUserMedia +
+  ScriptProcessor), лимит `MAX_RECORDING_MS = 60_000`;
+- `shared/voice-transcription.service.ts` — FormData `audio` → текст;
+- `shared/voice-status.service.ts` — поддержка Web Speech API и статус Whisper из
+  `GET /api/health` (`configured`, `available`, `model`, `endpoint`).
+
+Страницы:
+
+- `Админ → Голосовой ввод` (`/admin/voice`, `admin/voice-settings.component.*`):
+  три карточки режима, живые индикаторы каналов (обновление раз в 15 с и кнопка
+  «Проверить»), схемы обоих пайплайнов, таблица сравнения (скорость, приватность,
+  интернет, нагрузка, качество ru), команды запуска контейнера и разбор ошибок.
+- `Справка` (`/help`, `help/help-page.component.*`): раздел «Голосовой ввод» для
+  оператора (как диктовать, что означают сообщения, приватность, первый долгий
+  запуск) и короткие инструкции по накладной и приходу.
+
+Ошибки показываются под кнопкой: 503 — `Whisper:Endpoint` не задан или контейнер
+остановлен; 504 — модель грузится дольше таймаута; 502 — контейнер недоступен;
+413 — запись длиннее 10 МБ; пустой текст — VAD отбросил тишину.
 
 ## LICENSE
  - MIT License
