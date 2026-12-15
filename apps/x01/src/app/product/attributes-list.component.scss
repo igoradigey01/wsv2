@@ -1,0 +1,37 @@
+.attributes {
+  margin-top: 28px;
+
+  h2 {
+    margin: 0 0 14px;
+    font-size: 22px;
+  }
+
+  &__list {
+    margin: 0;
+    border-top: 1px solid #e6e6ea;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(140px, 240px) 1fr;
+    gap: 16px;
+    padding: 11px 0;
+    border-bottom: 1px solid #e6e6ea;
+
+    dt {
+      color: #676772;
+    }
+
+    dd {
+      margin: 0;
+      font-weight: 600;
+    }
+  }
+}
+
+@media (max-width: 560px) {
+  .attributes__row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

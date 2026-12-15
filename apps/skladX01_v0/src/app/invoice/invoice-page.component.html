@@ -73,12 +73,19 @@
           type="button"
           class="voice-btn"
           [class.voice-btn--listening]="speech.isListening()"
+          [disabled]="speech.isTranscribing()"
           [title]="speech.isListening() ? 'Остановить запись' : 'Начать голосовой ввод'"
           (click)="toggleSpeech()"
         >
           {{ speech.isListening() ? '⏹' : '🎤' }}
         </button>
       </div>
+      @if (speech.isTranscribing()) {
+        <p class="state">Распознаём запись…</p>
+      }
+      @if (speech.notice()) {
+        <p class="state">{{ speech.notice() }}</p>
+      }
       @if (speech.error()) {
         <p class="state state--error">{{ speech.error() }}</p>
       }
@@ -322,6 +329,14 @@
       </p>
 
       <div class="actions">
+        <label class="print-after">
+          <input
+            type="checkbox"
+            [checked]="printAfterSave()"
+            (change)="setPrintAfterSave($event)"
+          />
+          <span>Распечатать после сохранения</span>
+        </label>
         <button
           type="button"
           class="action"

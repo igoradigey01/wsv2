@@ -1,331 +1,661 @@
 <section class="item-card">
   <div class="item-card__toolbar">
     <div class="item-card__heading">
-      <button
-        type="button"
-        class="item-card__button item-card__button--back"
-        (click)="goBack()"
-      >
+      <button type="button" class="item-card__button" (click)="goBack()">
         ← Назад
       </button>
-      <h1>Номенклатура</h1>
+      <h1>Карточка товара</h1>
     </div>
     <div class="item-card__actions">
       <button
         type="button"
         class="item-card__button item-card__button--primary"
-        [disabled]="!hasName()"
+        [disabled]="!hasName() || saving() || loading()"
         (click)="save()"
       >
-        Сохранить
+        {{ saving() ? 'Сохранение…' : 'Сохранить' }}
       </button>
       <button type="button" class="item-card__button" (click)="cancel()">
         Отмена
       </button>
       <button
+        #helpButton
+        type="button"
+        class="item-card__button"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="helpOpen()"
+        (click)="openHelp()"
+      >
+        ? Справка
+      </button>
+      <button
         type="button"
         class="item-card__button item-card__button--danger"
-        (click)="remove()"
+        (click)="deactivate()"
       >
-        Удалить
+        Деактивировать
       </button>
-      <label class="item-card__active">
-        <input
-          type="checkbox"
-          [checked]="item().active"
-          (change)="onActiveChange($event)"
-        />
-        <span>Активен</span>
-      </label>
     </div>
   </div>
 
-  @if (notice()) {
-    <p class="state item-card__notice">{{ notice() }}</p>
+  @if (helpOpen()) {
+    <app-help-panel (closed)="closeHelp()" />
   }
 
-  <nav class="item-card__tabs">
-    <button
-      type="button"
-      [class.active]="activeTab() === 'general'"
-      (click)="selectTab('general')"
-    >
-      Основные
-    </button>
-    <button
-      type="button"
-      [class.active]="activeTab() === 'pricing'"
-      (click)="selectTab('pricing')"
-    >
-      Цены и запасы
-    </button>
-    <button
-      type="button"
-      [class.active]="activeTab() === 'variants'"
-      (click)="selectTab('variants')"
-    >
-      Характеристики
-    </button>
-  </nav>
+  @if (error()) {
+    <p class="item-card__error">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="item-card__notice">{{ notice() }}</p>
+  }
 
-  @switch (activeTab()) {
-    @case ('general') {
-      <div class="item-card__columns">
-        <fieldset class="item-card__group">
-          <legend>Идентификация</legend>
-          <label class="item-card__field">
-            <span>Код</span>
-            <input
-              type="text"
-              [value]="item().code"
-              (input)="onTextChange('code', $event)"
-            />
-          </label>
-          <label class="item-card__field">
-            <span>Артикул</span>
-            <input
-              type="text"
-              [value]="item().article"
-              (input)="onTextChange('article', $event)"
-            />
-          </label>
-          <label class="item-card__field item-card__field--required">
-            <span>Наименование</span>
-            <input
-              type="text"
-              [value]="item().name"
-              (input)="onTextChange('name', $event)"
-            />
-          </label>
-          <label class="item-card__field">
-            <span>Краткое наименование</span>
-            <input
-              type="text"
-              [value]="item().shortName"
-              (input)="onTextChange('shortName', $event)"
-            />
-          </label>
-        </fieldset>
-
-        <fieldset class="item-card__group">
-          <legend>Классификация</legend>
-          <label class="item-card__field">
-            <span>Группа</span>
-            <select
-              [value]="item().groupId ?? ''"
-              (change)="setSelect('groupId', $event)"
-            >
-              <option value="">— не выбрана —</option>
-              @for (group of groups; track group.id) {
-                <option [value]="group.id">{{ group.name }}</option>
-              }
-            </select>
-          </label>
-          <label class="item-card__field">
-            <span>Тип</span>
-            <select
-              [value]="item().typeId ?? ''"
-              (change)="setSelect('typeId', $event)"
-            >
-              <option value="">— не выбран —</option>
-              @for (type of types; track type.id) {
-                <option [value]="type.id">{{ type.name }}</option>
-              }
-            </select>
-          </label>
-          <label class="item-card__field">
-            <span>Вид номенклатуры</span>
-            <select
-              [value]="item().kindId ?? ''"
-              (change)="setSelect('kindId', $event)"
-            >
-              <option value="">— не выбран —</option>
-              @for (kind of kinds; track kind.id) {
-                <option [value]="kind.id">{{ kind.name }}</option>
-              }
-            </select>
-          </label>
-          <label class="item-card__field item-card__field--required">
-            <span>Базовая единица</span>
-            <select
-              [value]="item().unitId ?? ''"
-              (change)="setSelect('unitId', $event)"
-            >
-              <option value="">— не выбрана —</option>
-              @for (unit of units; track unit.id) {
-                <option [value]="unit.id">{{ unit.name }}</option>
-              }
-            </select>
-          </label>
-          <label class="item-card__field">
-            <span>Страна происхождения</span>
-            <input
-              type="text"
-              [value]="item().country"
-              (input)="onTextChange('country', $event)"
-            />
-          </label>
-          <div class="item-card__field">
-            <span>Фото</span>
-            <div class="item-card__photo">
-              <div class="item-card__photo-preview">
-                @if (item().photoUrl) {
-                  <img [src]="item().photoUrl" alt="Фото товара" />
-                } @else {
-                  <span>нет фото</span>
-                }
-              </div>
-              <input
-                type="file"
-                accept="image/*"
-                (change)="onPhotoSelected($event)"
-                #photoInput
-                hidden
-              />
-              <button type="button" (click)="photoInput.click()">Загрузить</button>
-              @if (item().photoUrl) {
-                <button type="button" (click)="clearPhoto()">Убрать</button>
-              }
-            </div>
-          </div>
-        </fieldset>
-      </div>
-    }
-    @case ('pricing') {
-      <div class="item-card__columns">
-        <fieldset class="item-card__group">
-          <legend>Цены</legend>
-          <label class="item-card__field">
-            <span>Цена закупочная</span>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              [value]="item().purchasePrice"
-              (input)="onNumberChange('purchasePrice', $event)"
-            />
-          </label>
-          <label class="item-card__field">
-            <span>Цена продажная</span>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              [value]="item().salePrice"
-              (input)="onNumberChange('salePrice', $event)"
-            />
-          </label>
-          <label class="item-card__field">
-            <span>Цена оптовая</span>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              [value]="item().wholesalePrice"
-              (input)="onNumberChange('wholesalePrice', $event)"
-            />
-          </label>
-        </fieldset>
-
-        <fieldset class="item-card__group">
-          <legend>Склад</legend>
-          <label class="item-card__field">
-            <span>Минимальный остаток</span>
-            <input
-              type="number"
-              min="0"
-              [value]="item().minStock"
-              (input)="onNumberChange('minStock', $event)"
-            />
-          </label>
-          <label class="item-card__field">
-            <span>Максимальный остаток</span>
-            <input
-              type="number"
-              min="0"
-              [value]="item().maxStock"
-              (input)="onNumberChange('maxStock', $event)"
-            />
-          </label>
-          <label class="item-card__field">
-            <span>Срок годности, дней</span>
-            <input
-              type="number"
-              min="0"
-              [value]="item().shelfLifeDays"
-              (input)="onNumberChange('shelfLifeDays', $event)"
-            />
-          </label>
-        </fieldset>
-      </div>
-      <label class="item-card__field item-card__field--wide">
-        <span>Описание</span>
-        <textarea
-          rows="4"
-          [value]="item().description"
-          (input)="onTextChange('description', $event)"
-        ></textarea>
-      </label>
-    }
-    @case ('variants') {
-      <table class="item-card__grid">
-        <thead>
-          <tr>
-            <th>Характеристика</th>
-            <th>Значение</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of variants(); track row.id) {
-            <tr>
-              <td>
-                <select
-                  [value]="row.characteristicId ?? ''"
-                  (change)="onVariantCharacteristic(row.id, $event)"
-                >
-                  <option value="">— не выбрана —</option>
-                  @for (characteristic of characteristics; track characteristic.id) {
-                    <option [value]="characteristic.id">
-                      {{ characteristic.name }}
-                    </option>
-                  }
-                </select>
-              </td>
-              <td>
-                <input
-                  type="text"
-                  [value]="row.value"
-                  (input)="onVariantValue(row.id, $event)"
-                />
-              </td>
-              <td class="num">
-                <button
-                  type="button"
-                  class="item-card__remove"
-                  aria-label="Удалить характеристику"
-                  (click)="removeVariant(row.id)"
-                >
-                  ✕
-                </button>
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="3" class="item-card__empty">
-                Характеристики не заданы.
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+  @if (loading()) {
+    <p class="state">Загружаем карточку…</p>
+  } @else if (item(); as card) {
+    <nav class="item-card__tabs" role="tablist" aria-label="Разделы карточки">
       <button
         type="button"
-        class="item-card__button item-card__button--wide"
-        (click)="addVariant()"
+        role="tab"
+        [class.active]="activeTab() === 'general'"
+        [attr.aria-selected]="activeTab() === 'general'"
+        (click)="selectTab('general')"
       >
-        + Добавить характеристику
+        Основное и склад
       </button>
+      <button
+        type="button"
+        role="tab"
+        [class.active]="activeTab() === 'web'"
+        [attr.aria-selected]="activeTab() === 'web'"
+        (click)="selectTab('web')"
+      >
+        Веб-витрина
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [class.active]="activeTab() === 'photos'"
+        [attr.aria-selected]="activeTab() === 'photos'"
+        (click)="selectTab('photos')"
+      >
+        Фотографии
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [class.active]="activeTab() === 'attributes'"
+        [attr.aria-selected]="activeTab() === 'attributes'"
+        (click)="selectTab('attributes')"
+      >
+        Характеристики сайта
+      </button>
+    </nav>
+
+    @switch (activeTab()) {
+      @case ('general') {
+        <div class="item-card__columns">
+          <fieldset class="item-card__group">
+            <legend>Идентификация</legend>
+            <label class="item-card__field">
+              <span>Код</span>
+              <input type="text" [value]="card.code" disabled />
+            </label>
+            <label class="item-card__field">
+              <span>Артикул</span>
+              <input
+                type="text"
+                [value]="card.article"
+                (input)="onText('article', $event)"
+              />
+            </label>
+            <label class="item-card__field item-card__field--required">
+              <span>Наименование</span>
+              <input
+                type="text"
+                [value]="card.name"
+                (input)="onText('name', $event)"
+              />
+            </label>
+            <label class="item-card__field">
+              <span>Краткое наименование</span>
+              <input
+                type="text"
+                [value]="card.shortName"
+                (input)="onText('shortName', $event)"
+              />
+            </label>
+          </fieldset>
+
+          <fieldset class="item-card__group">
+            <legend>Классификация</legend>
+            <label class="item-card__field">
+              <span>
+                Группа
+                <app-help-icon title="Группа" [rows]="groupHelpRows" />
+              </span>
+              <select (change)="onSelect('groupId', $event)">
+                <option value="" [selected]="card.groupId === null">
+                  — не выбрана —
+                </option>
+                @for (group of refs()?.groups ?? []; track group.id) {
+                  <option [value]="group.id" [selected]="group.id === card.groupId">
+                    {{ group.name }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label class="item-card__field">
+              <span>
+                Тип
+                <app-help-icon title="Тип" [rows]="typeHelpRows()" />
+              </span>
+              <select (change)="onSelect('typeId', $event)">
+                @for (type of refs()?.types ?? []; track type.id) {
+                  <option [value]="type.id" [selected]="type.id === card.typeId">
+                    {{ type.name }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label class="item-card__field">
+              <span>
+                Вид номенклатуры
+                <app-help-icon title="Вид номенклатуры" [rows]="kindHelpRows" />
+              </span>
+              <select (change)="onSelect('kindId', $event)">
+                <option value="" [selected]="card.kindId === null">
+                  — не выбран —
+                </option>
+                @for (kind of refs()?.kinds ?? []; track kind.id) {
+                  <option [value]="kind.id" [selected]="kind.id === card.kindId">
+                    {{ kind.name }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label class="item-card__field">
+              <span>Базовая единица</span>
+              <select (change)="onSelect('unitId', $event)">
+                <option value="" [selected]="card.unitId === null">
+                  — не выбран —
+                </option>
+                @for (unit of refs()?.units ?? []; track unit.id) {
+                  <option [value]="unit.id" [selected]="unit.id === card.unitId">
+                    {{ unit.name }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label class="item-card__field">
+              <span>Страна происхождения</span>
+              <input
+                type="text"
+                [value]="card.country"
+                (input)="onText('country', $event)"
+              />
+            </label>
+            <div class="item-card__flags">
+              <label class="item-card__active">
+                <input
+                  type="checkbox"
+                  [checked]="card.active"
+                  (change)="onFlag('active', $event)"
+                />
+                <span
+                  title="Показывает позицию в документах и списках. Снятый флаг скрывает её из активного оборота."
+                >
+                  Активен
+                </span>
+              </label>
+              <label class="item-card__active">
+                <input
+                  type="checkbox"
+                  [checked]="card.showInShop"
+                  (change)="onFlag('showInShop', $event)"
+                />
+                <span
+                  title="Разрешает показ на витрине. Нужны также «Активен» и «Опубликовано» на вкладке «Веб-витрина»."
+                >
+                  Разрешён в магазине
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="item-card__group">
+            <legend>Цены</legend>
+            <label class="item-card__field">
+              <span>Закупочная</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                [value]="card.purchasePrice ?? ''"
+                (input)="onNumber('purchasePrice', $event)"
+              />
+            </label>
+            <label class="item-card__field">
+              <span>Продажная</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                [value]="card.salePrice ?? ''"
+                (input)="onNumber('salePrice', $event)"
+              />
+            </label>
+            <label class="item-card__field">
+              <span>Оптовая</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                [value]="card.wholesalePrice ?? ''"
+                (input)="onNumber('wholesalePrice', $event)"
+              />
+            </label>
+          </fieldset>
+
+          <fieldset class="item-card__group">
+            <legend>Склад</legend>
+            <label class="item-card__field">
+              <span>Минимальный остаток</span>
+              <input
+                type="number"
+                min="0"
+                step="0.001"
+                [value]="card.minStock ?? ''"
+                (input)="onNumber('minStock', $event)"
+              />
+            </label>
+            <label class="item-card__field">
+              <span>Максимальный остаток</span>
+              <input
+                type="number"
+                min="0"
+                step="0.001"
+                [value]="card.maxStock ?? ''"
+                (input)="onNumber('maxStock', $event)"
+              />
+            </label>
+            <label class="item-card__field">
+              <span>Срок годности, дней</span>
+              <input
+                type="number"
+                min="0"
+                [value]="card.shelfLifeDays ?? ''"
+                (input)="onNumber('shelfLifeDays', $event)"
+              />
+            </label>
+          </fieldset>
+        </div>
+
+        <label class="item-card__field item-card__field--wide">
+          <span>Описание</span>
+          <textarea
+            rows="4"
+            [value]="card.description"
+            (input)="onText('description', $event)"
+          ></textarea>
+        </label>
+
+        <fieldset class="item-card__group">
+          <legend>Складское фото</legend>
+          <div class="item-card__photo">
+            <div class="item-card__photo-preview">
+              @if (card.photoUrl) {
+                <img [src]="card.photoUrl" alt="Складское фото" />
+              } @else {
+                <span>нет фото</span>
+              }
+            </div>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              (change)="onWarehousePhotoSelected($event)"
+              #warehousePhotoInput
+              hidden
+            />
+            <button type="button" (click)="warehousePhotoInput.click()">
+              {{ card.photoUrl ? 'Заменить' : 'Загрузить' }}
+            </button>
+            @if (card.photoUrl) {
+              <button type="button" (click)="removeWarehousePhoto()">
+                Удалить
+              </button>
+            }
+          </div>
+          <p class="item-card__hint">
+            Это фото используется на витрине, если у товара нет собственных фото.
+          </p>
+        </fieldset>
+
+        <fieldset class="item-card__group">
+          <legend>Складские характеристики</legend>
+          @if (card.characteristics.length === 0) {
+            <p class="state">Характеристики не заданы.</p>
+          } @else {
+            <div class="item-card__characteristics">
+              @for (row of card.characteristics; track row.characteristicId; let index = $index) {
+                <label class="item-card__field">
+                  <span>{{ row.name || 'Характеристика' }}</span>
+                  <input
+                    type="text"
+                    [value]="row.value"
+                    (input)="onCharacteristicValue(index, $event)"
+                  />
+                </label>
+              }
+            </div>
+          }
+        </fieldset>
+      }
+
+      @case ('web') {
+        @if (storefront(); as web) {
+          <div class="item-card__columns">
+            <fieldset class="item-card__group">
+              <legend>Публикация</legend>
+              <label class="item-card__active">
+                <input
+                  type="checkbox"
+                  [checked]="web.published"
+                  (change)="onPublished($event)"
+                />
+                <span>Опубликовано на сайте</span>
+              </label>
+              <label class="item-card__field">
+                <span>Порядок сортировки</span>
+                <input
+                  type="number"
+                  [value]="web.order"
+                  (input)="onWebNumber('order', $event)"
+                />
+              </label>
+              <label class="item-card__field">
+                <span>Наценка (метаданные)</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  [value]="web.markup ?? ''"
+                  (input)="onWebNumber('markup', $event)"
+                />
+              </label>
+              <p class="item-card__hint">
+                Публикация возможна без фото — в списке такой товар будет помечен
+                «Без фото».
+              </p>
+            </fieldset>
+
+            <fieldset class="item-card__group">
+              <legend>Название и ЧПУ</legend>
+              <label class="item-card__field">
+                <span>Название на витрине</span>
+                <input
+                  type="text"
+                  [value]="web.webTitle ?? ''"
+                  placeholder="Пусто — берётся название номенклатуры"
+                  (input)="onWebText('webTitle', $event)"
+                />
+              </label>
+              <label class="item-card__field">
+                <span>Slug</span>
+                <div class="item-card__inline">
+                  <input
+                    type="text"
+                    [value]="web.slug ?? ''"
+                    placeholder="naprimer-shkaf-vitrinnyy"
+                    (input)="onWebText('slug', $event)"
+                  />
+                  <button type="button" (click)="generateSlug()">
+                    Сгенерировать
+                  </button>
+                </div>
+              </label>
+              <p class="item-card__hint">
+                Slug уникален. При смене названия автоматически не меняется.
+              </p>
+            </fieldset>
+          </div>
+
+          <div class="item-card__columns">
+            <fieldset class="item-card__group">
+              <legend>Категория на сайте</legend>
+              <label class="item-card__field">
+                <span>Категория витрины</span>
+                <select
+                  [value]="web.categoryId ?? ''"
+                  (change)="onWebCategory($event)"
+                >
+                  <option value="">
+                    Автоматически по складской группе{{
+                      web.autoCategoryName
+                        ? ': ' + web.autoCategoryName
+                        : ' (группа не привязана)'
+                    }}
+                  </option>
+                  @for (category of categorySelectOptions(); track category.id) {
+                    <option [value]="category.id">{{ category.label }}</option>
+                  }
+                </select>
+              </label>
+              @if (web.autoCategoryId !== null) {
+                <div class="item-card__inline">
+                  <button type="button" (click)="bindAutoCategory()">
+                    Привязать к «{{ web.autoCategoryName }}»
+                  </button>
+                </div>
+              }
+              <p class="item-card__hint">
+                Явная категория имеет приоритет. Если оставить «Автоматически»,
+                товар попадёт в категорию, привязанную к его складской группе.
+              </p>
+              <p class="item-card__hint">
+                Итоговая категория сейчас:
+                <strong>{{ web.effectiveCategoryName ?? 'не задана' }}</strong>
+              </p>
+            </fieldset>
+          </div>
+
+          <div class="item-card__columns">
+            <fieldset class="item-card__group">
+              <legend>Описания</legend>
+              <label class="item-card__field">
+                <span>Краткое описание (каталог)</span>
+                <textarea
+                  rows="3"
+                  maxlength="500"
+                  [value]="web.shortDescription ?? ''"
+                  (input)="onWebText('shortDescription', $event)"
+                ></textarea>
+              </label>
+              <label class="item-card__field">
+                <span>Полное описание (страница товара)</span>
+                <textarea
+                  rows="6"
+                  maxlength="4000"
+                  [value]="web.fullDescription ?? ''"
+                  (input)="onWebText('fullDescription', $event)"
+                ></textarea>
+              </label>
+            </fieldset>
+
+            <fieldset class="item-card__group">
+              <legend>SEO</legend>
+              <label class="item-card__field">
+                <span>Meta title</span>
+                <input
+                  type="text"
+                  maxlength="200"
+                  [value]="web.metaTitle ?? ''"
+                  (input)="onWebText('metaTitle', $event)"
+                />
+              </label>
+              <label class="item-card__field">
+                <span>Meta description</span>
+                <textarea
+                  rows="4"
+                  maxlength="1000"
+                  [value]="web.metaDescription ?? ''"
+                  (input)="onWebText('metaDescription', $event)"
+                ></textarea>
+              </label>
+            </fieldset>
+          </div>
+        } @else {
+          <p class="state">Витринные данные не загрузились. Проверьте ShopApi/SkladApi.</p>
+        }
+      }
+
+      @case ('photos') {
+        @if (storefront(); as web) {
+          <div class="item-card__photo-head">
+            <div>
+              <h2>Фотографии витрины</h2>
+              <p class="item-card__hint">
+                Первое фото по порядку считается главным. Можно загрузить несколько
+                файлов сразу.
+              </p>
+            </div>
+            <div>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                (change)="onPhotosSelected($event)"
+                #photosInput
+                hidden
+              />
+              <button
+                type="button"
+                class="item-card__button item-card__button--primary"
+                [disabled]="uploadingPhotos()"
+                (click)="photosInput.click()"
+              >
+                {{ uploadingPhotos() ? 'Загрузка…' : 'Загрузить фото' }}
+              </button>
+            </div>
+          </div>
+
+          @if (web.photos.length === 0) {
+            <p class="state">
+              Фото витрины нет. На сайте будет использовано складское фото, если оно
+              загружено.
+            </p>
+          } @else {
+            <div class="item-card__photos">
+              @for (photo of web.photos; track photo.id) {
+                <article class="item-card__photo-card">
+                  <div class="item-card__photo-card-image">
+                    <img [src]="photo.url" [alt]="photo.alt || card.name" loading="lazy" />
+                    @if (photo.isMain) {
+                      <span class="item-card__badge">Главное</span>
+                    }
+                  </div>
+                  <label class="item-card__field">
+                    <span>Alt</span>
+                    <input
+                      type="text"
+                      [value]="photo.alt ?? ''"
+                      (change)="onPhotoAlt(photo, $event)"
+                    />
+                  </label>
+                  <div class="item-card__photo-actions">
+                    <button type="button" (click)="movePhoto(photo, -1)" aria-label="Выше">
+                      ↑
+                    </button>
+                    <button type="button" (click)="movePhoto(photo, 1)" aria-label="Ниже">
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      [disabled]="photo.isMain"
+                      (click)="makeMain(photo)"
+                    >
+                      Сделать главной
+                    </button>
+                    <button
+                      type="button"
+                      class="item-card__remove"
+                      (click)="deletePhoto(photo)"
+                    >
+                      Удалить
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        } @else {
+          <p class="state">Витринные данные не загрузились.</p>
+        }
+      }
+
+      @case ('attributes') {
+        @if (storefront(); as web) {
+          <div class="item-card__attributes-head">
+            <div>
+              <h2>Характеристики сайта</h2>
+              <p class="item-card__hint">
+                Пары «название — значение» для страницы товара и фильтров.
+                Новые названия автоматически попадают в словарь атрибутов.
+              </p>
+            </div>
+            <button type="button" class="item-card__button" (click)="addAttribute()">
+              + Добавить
+            </button>
+          </div>
+
+          @if (web.attributes.length === 0) {
+            <p class="state">Характеристики сайта не заданы.</p>
+          } @else {
+            <table class="item-card__grid">
+              <thead>
+                <tr>
+                  <th>Название</th>
+                  <th>Значение</th>
+                  <th class="num"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of web.attributes; track $index; let index = $index) {
+                  <tr>
+                    <td>
+                      <input
+                        type="text"
+                        [value]="row.name"
+                        (input)="onAttributeName(index, $event)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        [value]="row.value"
+                        (input)="onAttributeValue(index, $event)"
+                      />
+                    </td>
+                    <td class="num">
+                      <button
+                        type="button"
+                        class="item-card__remove"
+                        (click)="removeAttribute(index)"
+                        aria-label="Удалить характеристику"
+                      >
+                        ✕
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        } @else {
+          <p class="state">Витринные данные не загрузились.</p>
+        }
+      }
     }
+  } @else {
+    <p class="state">Карточка не загружена.</p>
   }
 </section>

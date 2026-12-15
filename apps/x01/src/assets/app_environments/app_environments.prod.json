@@ -1,11 +1,16 @@
 {
-    "clientUri":"https://xl-01.ru/",
-    "serverUri":"https://s.x-01.ru/",
-    "shopUri":"http://localhost:5250/",
-    "serverAuthUri":"https://s.x-01.ru/",
-    "clientId":"x-01",
-     "postavchikIds":["x-01","xf-01","xl-01","sh.x-01"],
-    "vkId":"51431968",
-    "version":"b3.03.23",
-    "description":"Client shop- третья редакция (angular:14.1.0)(22.03.23)"
-  }
+  "clientUri": "http://10.42.0.100/",
+  "serverUri": "",
+  "shopUri": "",
+  "serverAuthUri": "https://s.x-01.ru/",
+  "clientId": "client1",
+  "postavchikIds": [
+    "x-01",
+    "xf-01",
+    "xl-01",
+    "sh.x-01"
+  ],
+  "vkId": "51431968",
+  "version": "b3.03.24-ssr",
+  "description": "Витрина client1 — SSR, относительные /api/shop"
+}

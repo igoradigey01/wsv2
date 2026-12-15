@@ -86,7 +86,7 @@
           </label>
 
           <label>
-            <span>Базовая ед. изм. *</span>
+            <span>Базовая ед. изм.</span>
             <select [value]="unitId()" (change)="setSelect('unitId', $event)">
               <option [value]="0">— не выбрана —</option>
               @for (unit of references().units; track unit.id) {

@@ -1,0 +1,69 @@
+<div
+  class="deal-dialog"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="deal-dialog-title"
+  (mousedown)="onBackdrop($event)"
+>
+  <form class="deal-dialog__card" (submit)="submit($event)">
+    <header class="deal-dialog__head">
+      <h2 id="deal-dialog-title">{{ title() }}</h2>
+      <button
+        type="button"
+        class="deal-dialog__close"
+        aria-label="Закрыть"
+        [disabled]="saving()"
+        (click)="cancel()"
+      >
+        ✕
+      </button>
+    </header>
+
+    <label class="deal-field">
+      <span>Номер сделки</span>
+      <input
+        #numberInput
+        type="text"
+        maxlength="20"
+        autocomplete="off"
+        [value]="number()"
+        [placeholder]="numberPlaceholder()"
+        (input)="setNumber($event)"
+      />
+      <small>Оставьте пустым — номер выдастся автоматически.</small>
+    </label>
+
+    <label class="deal-field">
+      <span>Комментарий</span>
+      <textarea
+        rows="3"
+        maxlength="500"
+        placeholder="Необязательно"
+        [value]="comment()"
+        (input)="setComment($event)"
+      ></textarea>
+    </label>
+
+    @if (error()) {
+      <p class="deal-dialog__error" role="alert">{{ error() }}</p>
+    }
+
+    <footer class="deal-dialog__actions">
+      <button
+        type="button"
+        class="deal-btn deal-btn--ghost"
+        [disabled]="saving()"
+        (click)="cancel()"
+      >
+        Отмена
+      </button>
+      <button
+        type="submit"
+        class="deal-btn deal-btn--primary"
+        [disabled]="saving()"
+      >
+        {{ saving() ? 'Создаём…' : 'Создать' }}
+      </button>
+    </footer>
+  </form>
+</div>

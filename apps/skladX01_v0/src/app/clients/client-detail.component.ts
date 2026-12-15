@@ -11,9 +11,18 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterModule } from '@angular/router';
+import {
+  PrintIconComponent,
+  PrintService,
+} from '@wsv2/shared-feature-print';
 import { forkJoin, of } from 'rxjs';
 import type { Subscription } from 'rxjs';
-import { catchError, distinctUntilChanged, map } from 'rxjs/operators';
+import {
+  catchError,
+  distinctUntilChanged,
+  finalize,
+  map,
+} from 'rxjs/operators';
 
 import { ClientService } from './client.service';
 import type {
@@ -23,8 +32,23 @@ import type {
   IPayment,
   IShippedGood,
 } from './client.models';
+import {
+  paymentMethodLabel,
+  toCashReceiptDocument,
+  toClientOperationsRegistryDocument,
+  toClientReconciliationDocument,
+  toGoodsIssueDocument,
+  toPrintIssueRow,
+} from './client-print.mapper';
 import { TabsComponent } from '../shared/tabs.component';
 import { formatDay } from '../shared/date-format';
+import { ToastService } from '../shared/toast.service';
+import { EditIconComponent } from '../shared/edit-icon.component';
+import { apiErrorMessage } from '../shared/api-error';
+import {
+  DealCreateDialogComponent,
+  type IDealCreatePayload,
+} from '../shared/deal-create-dialog.component';
 import { RecordEditDialogComponent } from './record-edit-dialog.component';
 import type {
   EditableRecordKind,
@@ -65,6 +89,9 @@ function statusOf(error: unknown): number | null {
     RouterModule,
     TabsComponent,
     RecordEditDialogComponent,
+    PrintIconComponent,
+    EditIconComponent,
+    DealCreateDialogComponent,
   ],
   templateUrl: './client-detail.component.html',
   styleUrl: './client-detail.component.scss',
@@ -75,6 +102,8 @@ export class ClientDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly breakpoints = inject(BreakpointObserver);
+  private readonly printService = inject(PrintService);
+  private readonly toast = inject(ToastService);
 
   /** Узкий экран: блоки «Отпущенный товар» и «Принятые деньги» идут вкладками. */
   readonly isNarrow = toSignal(
@@ -89,9 +118,9 @@ export class ClientDetailComponent implements OnInit {
   readonly marks = signal<IMark[]>([]);
   readonly selectedMarkId = signal<string | null>(null);
 
-  readonly creating = signal(false);
-  readonly createError = signal<string | null>(null);
-  readonly newComment = signal('');
+  readonly dealDialogOpen = signal(false);
+  readonly dealSaving = signal(false);
+  readonly dealError = signal<string | null>(null);
 
   readonly products = signal<IShippedGood[]>([]);
   readonly payments = signal<IPayment[]>([]);
@@ -113,6 +142,9 @@ export class ClientDetailComponent implements OnInit {
   readonly selectedProductId = signal<number | null>(null);
   readonly selectedPaymentId = signal<number | null>(null);
   readonly editing = signal<IEditingRecord | null>(null);
+
+  /** Накладная, чьи строки сейчас загружаются для печати. */
+  readonly printingInvoiceId = signal<number | null>(null);
 
   readonly selectedMark = computed(
     () => this.marks().find((mark) => mark.id === this.selectedMarkId()) ?? null,
@@ -169,14 +201,134 @@ export class ClientDetailComponent implements OnInit {
   }
 
   /** Подпись способа оплаты: в БД лежит код 1–3. */
-  paymentMethodLabel(method: number): string {
-    switch (method) {
-      case 2:
-        return 'безнал';
-      case 3:
-        return 'карта';
-      default:
-        return 'наличные';
+  readonly paymentMethodLabel = paymentMethodLabel;
+
+  /** Печать расходной накладной: строки подгружаем с сервера. */
+  printInvoice(product: IShippedGood): void {
+    const client = this.client();
+    const mark = this.selectedMark();
+
+    if (!client || !mark || this.printingInvoiceId() === product.id) {
+      return;
+    }
+
+    this.printingInvoiceId.set(product.id);
+
+    this.clientService
+      .getInvoiceRows(mark.id, product.id)
+      .pipe(
+        finalize(() => this.printingInvoiceId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (rows) => {
+          const isReturn = product.number.startsWith('В-') || product.amount < 0;
+
+          this.printService.open(
+            toGoodsIssueDocument(
+              client,
+              mark,
+              {
+                number: product.number,
+                date: product.date,
+                isReturn,
+              },
+              rows.map(toPrintIssueRow).map((row) =>
+                isReturn
+                  ? {
+                      ...row,
+                      quantity: Math.abs(row.quantity),
+                      amount: Math.abs(row.amount),
+                    }
+                  : row,
+              ),
+            ),
+          );
+        },
+        error: () => {
+          this.toast.show(
+            'Не удалось загрузить строки накладной для печати.',
+            'error',
+          );
+        },
+      });
+  }
+
+  /** Печать кассового ордера по существующему платежу. */
+  printPayment(payment: IPayment): void {
+    const client = this.client();
+    const mark = this.selectedMark();
+
+    if (!client || !mark) {
+      return;
+    }
+
+    this.printService.open(toCashReceiptDocument(client, mark, payment));
+  }
+
+  /** Акт сверки по выбранной сделке — по всем операциям, без фильтра «начиная». */
+  printReconciliation(): void {
+    const client = this.client();
+    const mark = this.selectedMark();
+
+    if (!client || !mark) {
+      this.toast.show('Сначала выберите сделку.');
+      return;
+    }
+
+    this.printService.open(
+      toClientReconciliationDocument(
+        client,
+        mark,
+        this.products(),
+        this.payments(),
+      ),
+    );
+  }
+
+  /** Реестр операций по выбранной сделке. */
+  printRegistry(): void {
+    const client = this.client();
+    const mark = this.selectedMark();
+
+    if (!client || !mark) {
+      this.toast.show('Сначала выберите сделку.');
+      return;
+    }
+
+    this.printService.open(
+      toClientOperationsRegistryDocument(
+        client,
+        mark,
+        this.products(),
+        this.payments(),
+      ),
+    );
+  }
+
+  /** Печать из окна редактирования: ищем запись в уже загруженных списках. */
+  printFromEditor(event: {
+    kind: EditableRecordKind;
+    id: number | string;
+  }): void {
+    if (event.kind === 'product') {
+      const product = this.products().find(
+        (item) => String(item.id) === String(event.id),
+      );
+
+      if (product) {
+        this.printInvoice(product);
+      }
+
+      return;
+    }
+
+    const payment = this.payments().find(
+      (item) => String(item.id) === String(event.id),
+    );
+
+    if (payment) {
+      this.printPayment(payment);
     }
   }
 
@@ -214,34 +366,51 @@ export class ClientDetailComponent implements OnInit {
     this.dealsOpen.update((open) => !open);
   }
 
-  setNewComment(event: Event): void {
-    this.newComment.set((event.target as HTMLInputElement).value);
+  openDealDialog(): void {
+    this.dealError.set(null);
+    this.dealDialogOpen.set(true);
   }
 
-  createDeal(): void {
-    if (this.currentId === null || this.creating()) {
+  closeDealDialog(): void {
+    if (this.dealSaving()) {
       return;
     }
 
-    const comment = this.newComment().trim();
+    this.dealDialogOpen.set(false);
+    this.dealError.set(null);
+  }
 
-    this.creating.set(true);
-    this.createError.set(null);
+  submitDeal(payload: IDealCreatePayload): void {
+    if (this.currentId === null || this.dealSaving()) {
+      return;
+    }
+
+    this.dealSaving.set(true);
+    this.dealError.set(null);
 
     this.clientService
-      .createMark(this.currentId, { комментарий: comment || undefined })
+      .createMark(this.currentId, {
+        номер: payload.number ?? undefined,
+        комментарий: payload.comment ?? undefined,
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (mark) => {
-          this.creating.set(false);
-          this.newComment.set('');
+          this.dealSaving.set(false);
+          this.dealDialogOpen.set(false);
           this.dealsOpen.set(true);
           this.marks.update((marks) => [...marks, mark]);
           this.selectMark(mark);
+          this.refreshSummary();
         },
-        error: () => {
-          this.creating.set(false);
-          this.createError.set('Не удалось создать сделку. Проверьте SkladApi.');
+        error: (error: unknown) => {
+          this.dealSaving.set(false);
+          this.dealError.set(
+            apiErrorMessage(
+              error,
+              'Не удалось создать сделку. Проверьте SkladApi.',
+            ),
+          );
         },
       });
   }
@@ -453,6 +622,25 @@ export class ClientDetailComponent implements OnInit {
           this.paymentsLoading.set(false);
           this.paymentsError.set('Не удалось загрузить принятые деньги.');
         },
+      });
+  }
+
+  /** После создания сделки обновляем счётчик «Сделок» в шапке. */
+  private refreshSummary(): void {
+    if (this.currentId === null) {
+      return;
+    }
+
+    this.clientService
+      .getSummary(this.currentId)
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((summary) => {
+        if (summary) {
+          this.summary.set(summary);
+        }
       });
   }
 

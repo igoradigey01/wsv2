@@ -1,0 +1,39 @@
+<header class="shop-header">
+  <div class="shop-header__inner">
+    <a class="shop-header__brand" routerLink="/">
+      <img class="shop-header__logo" [src]="logoUrl" [alt]="companyName" />
+      <span class="shop-header__name">{{ companyName }}</span>
+    </a>
+
+    <nav class="shop-header__nav" aria-label="Основная навигация">
+      <a routerLink="/">Каталог</a>
+    </nav>
+
+    <form class="shop-header__search" role="search" (submit)="onSearch(searchInput.value); $event.preventDefault()">
+      <label class="visually-hidden" for="shop-search">Поиск товаров</label>
+      <input
+        id="shop-search"
+        #searchInput
+        type="search"
+        name="q"
+        placeholder="Найти товар"
+        autocomplete="off"
+      />
+      <button type="submit" aria-label="Найти">Найти</button>
+    </form>
+
+    <div class="shop-header__actions">
+      @if (phone) {
+        <a class="shop-header__phone" [href]="'tel:' + normalizedPhone">{{ phone }}</a>
+      }
+
+      <a class="shop-header__cart" routerLink="/cart" aria-label="Корзина">
+        <span class="shop-header__cart-icon" aria-hidden="true">🛒</span>
+        <span>Корзина</span>
+        @if (cartCount() > 0) {
+          <span class="shop-header__badge">{{ cartCount() }}</span>
+        }
+      </a>
+    </div>
+  </div>
+</header>

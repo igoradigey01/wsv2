@@ -11,5 +11,11 @@
     "changeOrigin": true,
     "ws": true,
     "logLevel": "info"
+  },
+  "/media": {
+    "target": "http://localhost:5250",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "info"
   }
 }

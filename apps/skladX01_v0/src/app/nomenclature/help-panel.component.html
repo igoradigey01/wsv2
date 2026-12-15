@@ -1,0 +1,82 @@
+<div class="help-panel">
+  <div class="help-panel__overlay" aria-hidden="true" (click)="close()"></div>
+
+  <aside
+    class="help-panel__drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="help-panel-title"
+  >
+    <header class="help-panel__head">
+      <div>
+        <h2 id="help-panel-title">Справка по карточке товара</h2>
+        <p class="help-panel__lead">{{ intro }}</p>
+      </div>
+      <button
+        #closeButton
+        type="button"
+        class="help-panel__close"
+        aria-label="Закрыть справку"
+        (click)="close()"
+      >
+        ✕
+      </button>
+    </header>
+
+    <div class="help-panel__tabs" role="tablist" aria-label="Разделы справки">
+      @for (section of sections; track section.key) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'help-tab-' + section.key"
+          [class.active]="activeTab() === section.key"
+          [attr.aria-selected]="activeTab() === section.key"
+          [attr.aria-controls]="'help-panel-' + section.key"
+          (click)="selectTab(section.key)"
+        >
+          {{ section.label }}
+        </button>
+      }
+    </div>
+
+    <div class="help-panel__body">
+      @for (section of sections; track section.key) {
+        @if (section.key === activeTab()) {
+          <section
+            class="help-panel__section"
+            role="tabpanel"
+            [id]="'help-panel-' + section.key"
+            [attr.aria-labelledby]="'help-tab-' + section.key"
+            tabindex="0"
+          >
+            <h3>{{ section.title }}</h3>
+            <p class="help-panel__intro">{{ section.intro }}</p>
+
+            @for (group of section.groups; track $index) {
+              <div class="help-panel__group">
+                <h4>{{ group.title }}</h4>
+                @if (group.text) {
+                  <p>{{ group.text }}</p>
+                }
+                @if (group.definitions.length > 0) {
+                  <dl class="help-panel__definitions">
+                    @for (definition of group.definitions; track definition.term) {
+                      <dt>{{ definition.term }}</dt>
+                      <dd>{{ definition.text }}</dd>
+                    }
+                  </dl>
+                }
+              </div>
+            }
+          </section>
+        }
+      }
+    </div>
+
+    <footer class="help-panel__foot">
+      <button type="button" class="help-panel__done" (click)="close()">
+        Понятно
+      </button>
+    </footer>
+  </aside>
+</div>

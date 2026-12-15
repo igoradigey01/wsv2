@@ -186,8 +186,9 @@ table.suggest__table {
 
 /* --- Печать документов --- */
 
-/* Компактная кнопка с иконкой принтера в строках таблиц. */
-.print-icon-btn {
+/* Компактные кнопки действий в строках таблиц: печать и редактирование. */
+.print-icon-btn,
+.edit-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -212,10 +213,48 @@ table.suggest__table {
   }
 }
 
+/* Ячейка действий: кнопки в ряд, удобная область нажатия на сенсорных экранах. */
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
 .actions-col {
-  width: 2.5rem;
+  width: 4.75rem;
   text-align: right;
   white-space: nowrap;
+}
+
+/* Компактная кнопка «+ Новая сделка» в блоке «КодСделки». */
+.deal-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--c-primary);
+  border-radius: 4px;
+  background: var(--c-surface);
+  color: var(--c-primary);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.deal-add:hover,
+.deal-add:focus-visible {
+  background: var(--c-primary);
+  color: #fff;
+}
+
+@media (max-width: 767.98px) {
+  .deal-add {
+    padding: 0.3rem 0.45rem;
+  }
+
+  .deal-add__text {
+    display: none;
+  }
 }
 
 /* Чекбокс «Распечатать после сохранения» в формах прихода и выплаты. */
@@ -381,4 +420,130 @@ body.print-preview-active {
     page-break-inside: avoid;
     break-inside: avoid;
   }
+}
+
+/* PIM-карточка: блоки, вынесенные из компонента ради бюджета 4 kB. */
+app-item-card {
+.item-card__error {
+  margin: 0;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--c-danger);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--c-danger) 8%, var(--c-surface));
+  color: var(--c-danger);
+}
+
+.item-card__hint {
+  margin: 0.25rem 0 0;
+  color: var(--c-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.item-card__flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.item-card__inline {
+  display: flex;
+  gap: 0.375rem;
+
+  input {
+    flex: 1;
+  }
+
+  button {
+    padding: 0.3125rem 0.625rem;
+    border: 1px solid var(--c-input-border);
+    border-radius: 4px;
+    background: var(--c-surface);
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
+.item-card__characteristics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.5rem;
+}
+
+.item-card__photo-head,
+.item-card__attributes-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin: 0.25rem 0 0.75rem;
+
+  h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1rem;
+  }
+}
+
+.item-card__photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.75rem;
+}
+
+.item-card__photo-card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+}
+
+.item-card__photo-card-image {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--c-disabled-bg);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.item-card__badge {
+  position: absolute;
+  top: 0.375rem;
+  left: 0.375rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: 999px;
+  background: var(--c-primary);
+  color: var(--c-surface);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.item-card__photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+
+  button {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--c-input-border);
+    border-radius: 4px;
+    background: var(--c-surface);
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}
 }

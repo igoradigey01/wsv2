@@ -1,169 +1,191 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
   OnInit,
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, forkJoin, of, switchMap } from 'rxjs';
 
+import { HelpIconComponent } from '../shared/help-icon.component';
+import type { IHelpRow } from '../shared/help-icon.component';
+import { HelpPanelComponent } from './help-panel.component';
 import { NomenclatureAdminService } from './nomenclature-admin.service';
-import type { IAdminItem } from './nomenclature-admin.service';
+import type {
+  INomenclatureCard,
+  IReferences,
+  IStorefrontPhoto,
+  IStorefrontProduct,
+  IUpdateNomenclatureCard,
+  IUpdateStorefront,
+} from './nomenclature-admin.service';
+import { WebCategoriesService } from '../storefront/web-categories.service';
+import type { IWebCategory } from '../storefront/web-categories.service';
+import {
+  NOMENCLATURE_GROUP_HELP,
+  NOMENCLATURE_KIND_HELP,
+} from './nomenclature-reference-help';
 
-export interface INomenclatureCharacteristicRow {
-  id: number;
-  characteristicId: number | null;
-  value: string;
-}
-
-export interface INomenclatureCard {
-  code: string;
-  article: string;
-  name: string;
-  shortName: string;
-  groupId: number | null;
-  kindId: number | null;
-  typeId: number | null;
-  unitId: number | null;
-  country: string;
-  photoUrl: string;
-  purchasePrice: number;
-  salePrice: number;
-  wholesalePrice: number;
-  minStock: number;
-  maxStock: number;
-  shelfLifeDays: number;
-  description: string;
-  active: boolean;
-}
-
-interface IReference {
-  id: number;
-  name: string;
-}
-
-const MOCK_GROUPS: IReference[] = [
-  { id: 1, name: 'Материалы' },
-  { id: 2, name: 'Готовая продукция' },
-  { id: 3, name: 'Услуги' },
-];
-
-const MOCK_TYPES: IReference[] = [
-  { id: 1, name: 'Товар' },
-  { id: 2, name: 'Услуга' },
-  { id: 3, name: 'Работа' },
-  { id: 4, name: 'Набор (комплект)' },
-  { id: 5, name: 'Тара' },
-];
-
-const MOCK_KINDS: IReference[] = [
-  { id: 1, name: 'Плитные материалы' },
-  { id: 2, name: 'Кромочные материалы' },
-  { id: 3, name: 'Обивочные материалы' },
-  { id: 4, name: 'Фурнитура' },
-  { id: 5, name: 'Крепёж' },
-  { id: 6, name: 'Наполнители' },
-  { id: 7, name: 'Клеи и ЛКМ' },
-  { id: 8, name: 'Стёкла и зеркала' },
-  { id: 9, name: 'Упаковка' },
-  { id: 10, name: 'Готовая продукция' },
-  { id: 11, name: 'Услуги' },
-  { id: 12, name: 'Прочее' },
-];
-
-const MOCK_UNITS: IReference[] = [
-  { id: 1, name: 'шт' },
-  { id: 2, name: 'кг' },
-  { id: 3, name: 'л' },
-  { id: 4, name: 'м' },
-  { id: 5, name: 'м²' },
-  { id: 6, name: 'м³' },
-  { id: 7, name: 'т' },
-];
-
-const MOCK_CHARACTERISTICS: IReference[] = [
-  { id: 1, name: 'Цвет' },
-  { id: 2, name: 'Размер' },
-  { id: 3, name: 'Материал' },
-  { id: 4, name: 'Марка прочности' },
-];
-
-const MOCK_CARD: INomenclatureCard = {
-  code: 'А-001',
-  article: 'ЦМ-500',
-  name: 'Цемент М500',
-  shortName: 'Цемент',
-  groupId: 1,
-  kindId: 1,
-  typeId: 1,
-  unitId: 2,
-  country: 'Россия',
-  photoUrl: '',
-  purchasePrice: 380,
-  salePrice: 450,
-  wholesalePrice: 420,
-  minStock: 100,
-  maxStock: 2000,
-  shelfLifeDays: 180,
-  description: 'Портландцемент М500, фасовка 50 кг.',
-  active: true,
-};
-
-type TTabKey = 'general' | 'pricing' | 'variants';
+type TTabKey = 'general' | 'web' | 'photos' | 'attributes';
 
 @Component({
   selector: 'app-item-card',
   templateUrl: './item-card.component.html',
   styleUrl: './item-card.component.scss',
+  imports: [HelpIconComponent, HelpPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ItemCardComponent implements OnInit {
   private readonly admin = inject(NomenclatureAdminService);
+  private readonly webCategories = inject(WebCategoriesService);
+  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly helpButton = viewChild<ElementRef<HTMLButtonElement>>('helpButton');
 
-  readonly groups = MOCK_GROUPS;
-  readonly kinds = MOCK_KINDS;
-  readonly types = MOCK_TYPES;
-  readonly units = MOCK_UNITS;
-  readonly characteristics = MOCK_CHARACTERISTICS;
+  readonly item = signal<INomenclatureCard | null>(null);
+  readonly storefront = signal<IStorefrontProduct | null>(null);
+  readonly refs = signal<IReferences | null>(null);
+  readonly categoryOptions = signal<IWebCategory[]>([]);
 
-  readonly item = signal<INomenclatureCard>(MOCK_CARD);
+  readonly categorySelectOptions = computed(() =>
+    this.categoryOptions().map((category) => ({
+      id: category.id,
+      level: category.level,
+      label: `${'\u00A0\u00A0\u00A0\u00A0'.repeat(category.level)}${category.name}`,
+    })),
+  );
+
   readonly activeTab = signal<TTabKey>('general');
-  readonly variants = signal<INomenclatureCharacteristicRow[]>([
-    { id: 1, characteristicId: 4, value: 'М500' },
-  ]);
+  readonly loading = signal(true);
+  readonly saving = signal(false);
+  readonly uploadingPhotos = signal(false);
+  readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
+  readonly helpOpen = signal(false);
 
-  private nextVariantId = 2;
+  readonly groupHelpRows = NOMENCLATURE_GROUP_HELP;
+  readonly kindHelpRows = NOMENCLATURE_KIND_HELP;
+  readonly typeHelpRows = computed<IHelpRow[]>(() =>
+    (this.refs()?.types ?? []).map((type) => ({
+      label: type.name,
+      description: type.description || 'Системный тип номенклатуры.',
+    })),
+  );
 
-  readonly hasName = computed(() => this.item().name.trim().length > 0);
+  readonly hasName = computed(() => (this.item()?.name ?? '').trim().length > 0);
 
   ngOnInit(): void {
-    const selected = this.admin.selectedItem();
+    this.admin.references().subscribe({
+      next: (refs) => this.refs.set(refs),
+      error: () => this.error.set('Не удалось загрузить справочники.'),
+    });
 
-    if (selected) {
-      this.item.set(this.fromAdminItem(selected));
-      this.notice.set(`Позиция: ${selected.code} — ${selected.name}`);
-    }
-  }
+    this.webCategories.list().subscribe({
+      next: (rows) => this.categoryOptions.set(rows),
+      error: () => this.categoryOptions.set([]),
+    });
 
-  /** Возврат к списку выбора позиции. */
-  goBack(): void {
-    this.router.navigate(['/admin/card']);
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.load());
   }
 
   selectTab(tab: TTabKey): void {
     this.activeTab.set(tab);
   }
 
-  onTextChange(field: 'code' | 'article' | 'name' | 'shortName' | 'country' | 'description', event: Event): void {
-    const target = event.target as HTMLInputElement | HTMLTextAreaElement;
-
-    this.setItem(field, target.value);
+  openHelp(): void {
+    this.helpOpen.set(true);
   }
 
-  onNumberChange(
+  closeHelp(): void {
+    this.helpOpen.set(false);
+    this.helpButton()?.nativeElement.focus();
+  }
+
+  goBack(): void {
+    this.router.navigate(['/admin/card']);
+  }
+
+  cancel(): void {
+    this.load();
+  }
+
+  save(): void {
+    const card = this.item();
+
+    if (!card) {
+      return;
+    }
+
+    if (!card.name.trim()) {
+      this.error.set('Название обязательно.');
+      return;
+    }
+
+    const storefront = this.storefront();
+    this.saving.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+
+    this.admin
+      .saveCard(card.id, this.toCardRequest(card))
+      .pipe(
+        switchMap(() =>
+          storefront
+            ? this.admin.saveStorefront(card.id, this.toStorefrontRequest(storefront))
+            : of(null),
+        ),
+      )
+      .subscribe({
+        next: (savedStorefront) => {
+          if (savedStorefront) {
+            this.storefront.set(savedStorefront);
+          }
+
+          this.saving.set(false);
+          this.notice.set('Изменения сохранены.');
+          this.refresh();
+        },
+        error: (err: unknown) => {
+          this.saving.set(false);
+          this.error.set(this.message(err));
+        },
+      });
+  }
+
+  deactivate(): void {
+    const card = this.item();
+
+    if (!card) {
+      return;
+    }
+
+    if (!confirm(`Деактивировать позицию «${card.name}»?`)) {
+      return;
+    }
+
+    this.admin.deactivate(card.id).subscribe({
+      next: () => this.router.navigate(['/admin/card']),
+      error: (err: unknown) => this.error.set(this.message(err)),
+    });
+  }
+
+  onText(
+    field: 'article' | 'name' | 'shortName' | 'country' | 'description',
+    event: Event,
+  ): void {
+    this.patchItem({ [field]: value(event) });
+  }
+
+  onNumber(
     field:
       | 'purchasePrice'
       | 'salePrice'
@@ -173,120 +195,411 @@ export class ItemCardComponent implements OnInit {
       | 'shelfLifeDays',
     event: Event,
   ): void {
-    const value = (event.target as HTMLInputElement).valueAsNumber;
-
-    this.setItem(field, Number.isFinite(value) ? value : 0);
+    this.patchItem({ [field]: numberOrNull(event) });
   }
 
-  setSelect(
-    field: 'groupId' | 'kindId' | 'typeId' | 'unitId',
+  onSelect(
+    field: 'groupId' | 'kindId' | 'unitId' | 'typeId',
     event: Event,
   ): void {
     const raw = (event.target as HTMLSelectElement).value;
+    const parsed = raw === '' ? null : Number(raw);
 
-    this.setItem(field, raw === '' ? null : Number(raw));
+    this.patchItem({ [field]: parsed });
   }
 
-  onActiveChange(event: Event): void {
-    this.setItem('active', (event.target as HTMLInputElement).checked);
+  onFlag(field: 'active' | 'showInShop', event: Event): void {
+    this.patchItem({ [field]: (event.target as HTMLInputElement).checked });
   }
 
-  save(): void {
-    this.notice.set(
-      'Демо-режим: данные не отправляются на сервер (POST номенклатуры в API нет).',
-    );
+  onCharacteristicValue(index: number, event: Event): void {
+    this.item.update((card) => {
+      if (!card) {
+        return card;
+      }
+
+      return {
+        ...card,
+        characteristics: card.characteristics.map((row, rowIndex) =>
+          rowIndex === index ? { ...row, value: value(event) } : row,
+        ),
+      };
+    });
   }
 
-  cancel(): void {
-    this.item.set({ ...MOCK_CARD });
-    this.variants.set([{ id: 1, characteristicId: 4, value: 'М500' }]);
-    this.notice.set('Изменения отменены.');
+  onWebText(
+    field:
+      | 'webTitle'
+      | 'slug'
+      | 'shortDescription'
+      | 'fullDescription'
+      | 'metaTitle'
+      | 'metaDescription',
+    event: Event,
+  ): void {
+    this.patchStorefront({ [field]: value(event) || null });
   }
 
-  remove(): void {
-    this.notice.set(
-      'Демо-режим: удаление недоступно (DELETE номенклатуры в API нет).',
-    );
+  onWebNumber(field: 'order' | 'markup', event: Event): void {
+    this.patchStorefront({ [field]: numberOrNull(event) });
   }
 
-  onPhotoSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
+  onPublished(event: Event): void {
+    this.patchStorefront({ published: (event.target as HTMLInputElement).checked });
+  }
 
-    if (!file) {
+  onWebCategory(event: Event): void {
+    const raw = (event.target as HTMLSelectElement).value;
+
+    this.patchStorefront({ categoryId: raw === '' ? null : Number(raw) });
+  }
+
+  bindAutoCategory(): void {
+    const autoId = this.storefront()?.autoCategoryId;
+
+    if (autoId != null) {
+      this.patchStorefront({ categoryId: autoId });
+    }
+  }
+
+  generateSlug(): void {
+    const card = this.item();
+    const storefront = this.storefront();
+
+    if (!card) {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () =>
-      this.item.update((card) => ({ ...card, photoUrl: String(reader.result) }));
-    reader.readAsDataURL(file);
+    const title = storefront?.webTitle?.trim() || card.name;
+
+    this.admin.suggestSlug(title, card.id).subscribe({
+      next: (slug) => this.patchStorefront({ slug }),
+      error: (err: unknown) => this.error.set(this.message(err)),
+    });
   }
 
-  clearPhoto(): void {
-    this.item.update((card) => ({ ...card, photoUrl: '' }));
+  onWarehousePhotoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    const card = this.item();
+
+    if (!file || !card) {
+      return;
+    }
+
+    this.uploadingPhotos.set(true);
+
+    this.admin.uploadWarehousePhoto(card.id, file).subscribe({
+      next: ({ url }) => {
+        this.patchItem({ photoUrl: url });
+        this.patchStorefront({ warehousePhotoUrl: url });
+        this.uploadingPhotos.set(false);
+        this.notice.set('Складское фото обновлено.');
+        input.value = '';
+      },
+      error: (err: unknown) => {
+        this.uploadingPhotos.set(false);
+        this.error.set(this.message(err));
+        input.value = '';
+      },
+    });
   }
 
-  addVariant(): void {
-    const row = {
-      id: this.nextVariantId++,
-      characteristicId: null,
-      value: '',
-    };
+  removeWarehousePhoto(): void {
+    const card = this.item();
 
-    this.variants.update((rows) => [...rows, row]);
+    if (!card || !confirm('Удалить складское фото?')) {
+      return;
+    }
+
+    this.admin.deleteWarehousePhoto(card.id).subscribe({
+      next: () => {
+        this.patchItem({ photoUrl: null });
+        this.patchStorefront({ warehousePhotoUrl: null });
+      },
+      error: (err: unknown) => this.error.set(this.message(err)),
+    });
   }
 
-  onVariantCharacteristic(rowId: number, event: Event): void {
-    const raw = (event.target as HTMLSelectElement).value;
+  onPhotosSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    const card = this.item();
 
-    this.updateVariant(rowId, 'characteristicId', raw === '' ? null : Number(raw));
+    if (!card || files.length === 0) {
+      return;
+    }
+
+    this.uploadingPhotos.set(true);
+
+    this.admin.uploadStorefrontPhotos(card.id, files).subscribe({
+      next: (photos) => {
+        this.patchStorefront({ photos });
+        this.uploadingPhotos.set(false);
+        this.notice.set('Фото загружены.');
+        input.value = '';
+      },
+      error: (err: unknown) => {
+        this.uploadingPhotos.set(false);
+        this.error.set(this.message(err));
+        input.value = '';
+      },
+    });
   }
 
-  onVariantValue(rowId: number, event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
+  makeMain(photo: IStorefrontPhoto): void {
+    const card = this.item();
 
-    this.updateVariant(rowId, 'value', value);
+    if (!card) {
+      return;
+    }
+
+    this.admin.patchStorefrontPhoto(photo.id, { isMain: true }).subscribe({
+      next: () => {
+        this.patchStorefront({
+          photos: (this.storefront()?.photos ?? []).map((row) => ({
+            ...row,
+            isMain: row.id === photo.id,
+          })),
+        });
+      },
+      error: (err: unknown) => this.error.set(this.message(err)),
+    });
   }
 
-  removeVariant(rowId: number): void {
-    this.variants.update((rows) => rows.filter((row) => row.id !== rowId));
+  movePhoto(photo: IStorefrontPhoto, direction: -1 | 1): void {
+    const card = this.item();
+    const storefront = this.storefront();
+
+    if (!card || !storefront) {
+      return;
+    }
+
+    const sorted = [...storefront.photos].sort((a, b) => a.order - b.order);
+    const index = sorted.findIndex((row) => row.id === photo.id);
+    const target = index + direction;
+
+    if (index < 0 || target < 0 || target >= sorted.length) {
+      return;
+    }
+
+    [sorted[index], sorted[target]] = [sorted[target], sorted[index]];
+
+    const reordered = sorted.map((row, order) => ({ ...row, order }));
+    const mainId = reordered.find((row) => row.isMain)?.id ?? null;
+
+    this.admin
+      .reorderStorefrontPhotos(
+        card.id,
+        reordered.map((row) => ({ id: row.id, order: row.order })),
+        mainId,
+      )
+      .subscribe({
+        next: () => this.patchStorefront({ photos: reordered }),
+        error: (err: unknown) => this.error.set(this.message(err)),
+      });
   }
 
-  private fromAdminItem(item: IAdminItem): INomenclatureCard {
-    return {
-      ...MOCK_CARD,
-      code: item.code,
-      article: item.article,
-      name: item.name,
-      shortName: '',
-      groupId: item.groupId,
-      kindId: item.kindId,
-      typeId: item.typeId,
-      unitId: null,
-      country: '',
-      photoUrl: '',
-      purchasePrice: item.purchasePrice ?? 0,
-      salePrice: item.salePrice ?? 0,
-      wholesalePrice: 0,
-      minStock: 0,
-      maxStock: 0,
-      shelfLifeDays: 0,
-      description: '',
-      active: true,
-    };
+  onPhotoAlt(photo: IStorefrontPhoto, event: Event): void {
+    const alt = value(event);
+
+    this.patchStorefront({
+      photos: (this.storefront()?.photos ?? []).map((row) =>
+        row.id === photo.id ? { ...row, alt } : row,
+      ),
+    });
+
+    this.admin.patchStorefrontPhoto(photo.id, { alt }).subscribe({
+      error: (err: unknown) => this.error.set(this.message(err)),
+    });
   }
 
-  private setItem(field: keyof INomenclatureCard, value: unknown): void {
-    this.item.update((card) => ({ ...card, [field]: value }));
+  deletePhoto(photo: IStorefrontPhoto): void {
+    const card = this.item();
+
+    if (!card || !confirm('Удалить фото?')) {
+      return;
+    }
+
+    this.admin.deleteStorefrontPhoto(photo.id).subscribe({
+      next: () => this.refresh(),
+      error: (err: unknown) => this.error.set(this.message(err)),
+    });
   }
 
-  private updateVariant(
-    rowId: number,
-    field: 'characteristicId' | 'value',
-    value: number | null | string,
-  ): void {
-    this.variants.update((rows) =>
-      rows.map((row) => (row.id === rowId ? { ...row, [field]: value } : row)),
+  addAttribute(): void {
+    this.patchStorefront({
+      attributes: [
+        ...(this.storefront()?.attributes ?? []),
+        { name: '', value: '', order: this.storefront()?.attributes.length ?? 0 },
+      ],
+    });
+  }
+
+  removeAttribute(index: number): void {
+    this.patchStorefront({
+      attributes: (this.storefront()?.attributes ?? []).filter(
+        (_, rowIndex) => rowIndex !== index,
+      ),
+    });
+  }
+
+  onAttributeName(index: number, event: Event): void {
+    const name = value(event);
+
+    this.patchStorefront({
+      attributes: (this.storefront()?.attributes ?? []).map((row, rowIndex) =>
+        rowIndex === index ? { ...row, name } : row,
+      ),
+    });
+  }
+
+  onAttributeValue(index: number, event: Event): void {
+    const attributeValue = value(event);
+
+    this.patchStorefront({
+      attributes: (this.storefront()?.attributes ?? []).map((row, rowIndex) =>
+        rowIndex === index ? { ...row, value: attributeValue } : row,
+      ),
+    });
+  }
+
+  private load(): void {
+    const idParam = this.route.snapshot.paramMap.get('id');
+    const selected = this.admin.selectedItem();
+    const id = idParam ? Number(idParam) : selected?.id;
+
+    if (!id) {
+      this.loading.set(false);
+      this.error.set('Выберите товар в списке номенклатуры.');
+      return;
+    }
+
+    this.loading.set(true);
+    this.error.set(null);
+
+    forkJoin({
+      card: this.admin.getCard(id),
+      storefront: this.admin.getStorefront(id).pipe(catchError(() => of(null))),
+    }).subscribe({
+      next: ({ card, storefront }) => {
+        this.item.set(card);
+        this.storefront.set(storefront);
+        this.loading.set(false);
+      },
+      error: (err: unknown) => {
+        this.loading.set(false);
+        this.error.set(this.message(err));
+      },
+    });
+  }
+
+  private refresh(): void {
+    const card = this.item();
+
+    if (!card) {
+      return;
+    }
+
+    this.admin.getCard(card.id).subscribe((fresh) => this.item.set(fresh));
+    this.admin.getStorefront(card.id).subscribe({
+      next: (fresh) => this.storefront.set(fresh),
+      error: () => undefined,
+    });
+  }
+
+  private patchItem(patch: Partial<INomenclatureCard>): void {
+    this.item.update((card) => (card ? { ...card, ...patch } : card));
+  }
+
+  private patchStorefront(patch: Partial<IStorefrontProduct>): void {
+    this.storefront.update((storefront) =>
+      storefront ? { ...storefront, ...patch } : storefront,
     );
   }
+
+  private toCardRequest(card: INomenclatureCard): IUpdateNomenclatureCard {
+    return {
+      article: card.article.trim() || null,
+      name: card.name.trim(),
+      shortName: card.shortName.trim() || null,
+      groupId: card.groupId,
+      typeId: card.typeId,
+      kindId: card.kindId,
+      unitId: card.unitId,
+      purchasePrice: card.purchasePrice,
+      salePrice: card.salePrice,
+      wholesalePrice: card.wholesalePrice,
+      minStock: card.minStock,
+      maxStock: card.maxStock,
+      shelfLifeDays: card.shelfLifeDays,
+      country: card.country.trim() || null,
+      description: card.description.trim() || null,
+      active: card.active,
+      showInShop: card.showInShop,
+      characteristics: card.characteristics
+        .filter((row) => row.value.trim().length > 0)
+        .map((row) => ({
+          characteristicId: row.characteristicId,
+          value: row.value.trim(),
+        })),
+    };
+  }
+
+  private toStorefrontRequest(
+    storefront: IStorefrontProduct,
+  ): IUpdateStorefront {
+    return {
+      published: storefront.published,
+      webTitle: storefront.webTitle?.trim() || null,
+      slug: storefront.slug?.trim() || null,
+      shortDescription: storefront.shortDescription?.trim() || null,
+      fullDescription: storefront.fullDescription?.trim() || null,
+      metaTitle: storefront.metaTitle?.trim() || null,
+      metaDescription: storefront.metaDescription?.trim() || null,
+      markup: storefront.markup,
+      order: storefront.order,
+      categoryId: storefront.categoryId,
+      attributes: storefront.attributes
+        .map((row, index) => ({
+          name: row.name.trim(),
+          value: row.value.trim(),
+          order: index,
+        }))
+        .filter((row) => row.name.length > 0 && row.value.length > 0),
+    };
+  }
+
+  private message(err: unknown): string {
+    const anyErr = err as {
+      error?: { error?: string } | string;
+      status?: number;
+    };
+
+    if (typeof anyErr?.error === 'string') {
+      return anyErr.error;
+    }
+
+    if (anyErr?.error && typeof anyErr.error === 'object' && anyErr.error.error) {
+      return anyErr.error.error;
+    }
+
+    return `Ошибка запроса${anyErr?.status ? ` (${anyErr.status})` : ''}.`;
+  }
+}
+
+function value(event: Event): string {
+  return (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value;
+}
+
+function numberOrNull(event: Event): number | null {
+  const raw = (event.target as HTMLInputElement).value;
+
+  if (raw === '') {
+    return null;
+  }
+
+  const parsed = Number(raw);
+
+  return Number.isFinite(parsed) ? parsed : null;
 }

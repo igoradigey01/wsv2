@@ -4,22 +4,39 @@
   "projectType": "application",
   "sourceRoot": "apps/x01/src",
   "prefix": "wsv2",
-  "tags": ["scope:x01", "type:app"],
+  "tags": [
+    "scope:x01",
+    "type:app"
+  ],
   "targets": {
     "build": {
       "executor": "@angular/build:application",
-      "outputs": ["{options.outputPath}"],
+      "outputs": [
+        "{options.outputPath}"
+      ],
       "defaultConfiguration": "production",
       "options": {
         "outputPath": "dist/apps/x01",
         "index": "apps/x01/src/index.html",
-        "polyfills": ["zone.js"],
+        "polyfills": [
+          "zone.js"
+        ],
         "tsConfig": "apps/x01/tsconfig.app.json",
         "inlineStyleLanguage": "scss",
-        "assets": ["apps/x01/src/favicon.ico", "apps/x01/src/assets"],
-        "styles": ["apps/x01/src/styles.scss"],
+        "assets": [
+          "apps/x01/src/favicon.ico",
+          "apps/x01/src/assets"
+        ],
+        "styles": [
+          "apps/x01/src/styles.scss"
+        ],
         "scripts": [],
-        "browser": "apps/x01/src/main.ts"
+        "browser": "apps/x01/src/main.ts",
+        "server": "apps/x01/src/main.server.ts",
+        "outputMode": "server",
+        "ssr": {
+          "entry": "apps/x01/src/server.ts"
+        }
       },
       "configurations": {
         "production": {

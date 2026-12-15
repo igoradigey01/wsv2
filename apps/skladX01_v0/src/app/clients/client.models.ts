@@ -58,6 +58,7 @@ export interface IInvoiceRowApi {
   id: number;
   номенклатураId: number;
   номенклатура: string;
+  единица?: string;
   количество: number;
   цена: number;
   сумма: number;
@@ -110,6 +111,7 @@ export interface IInvoiceRow {
   id: number;
   nomenclatureId: number;
   name: string;
+  unit: string | null;
   quantity: number;
   price: number;
   amount: number;

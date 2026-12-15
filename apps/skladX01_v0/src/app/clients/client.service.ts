@@ -34,6 +34,7 @@ export interface IClientCandidate {
 }
 
 export interface ICreateDealRequest {
+  номер?: string;
   дата?: string;
   комментарий?: string;
 }
@@ -122,6 +123,7 @@ export function mapInvoiceRow(raw: IInvoiceRowApi): IInvoiceRow {
     id: raw.id,
     nomenclatureId: raw.номенклатураId,
     name: raw.номенклатура,
+    unit: raw.единица?.trim() || null,
     quantity: raw.количество,
     price: raw.цена,
     amount: raw.сумма,

@@ -10,6 +10,7 @@ import {
   provideRouter,
   Router,
 } from '@angular/router';
+import { PrintService } from '@wsv2/shared-feature-print';
 
 import { ToastService } from '../shared/toast.service';
 import { InvoicePageComponent } from './invoice-page.component';
@@ -643,6 +644,84 @@ describe('InvoicePageComponent', () => {
     expect(show).toHaveBeenCalledWith('Накладная сохранена.');
     expect(navigate).toHaveBeenCalledWith(['/clients', 7]);
     expect(component.saving()).toBe(false);
+  });
+
+  it('открывает предпросмотр накладной после сохранения', () => {
+    setup('d1');
+    flushClientAndDeals();
+
+    const component = fixture.componentInstance;
+    const printService = TestBed.inject(PrintService);
+
+    component.rows.set([
+      {
+        ...component.rows()[0],
+        productId: 139,
+        name: 'Шайба Цинк_10',
+        unit: 'шт',
+        qty: 2,
+        price: 350.5,
+      },
+    ]);
+    component.setPrintAfterSave({
+      target: { checked: true },
+    } as unknown as Event);
+    fixture.detectChanges();
+
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    saveButton().click();
+
+    httpMock.expectOne('/api/clients/marks/d1/products').flush({
+      id: 501,
+      номер: 'О-ABC123',
+      дата: '2026-11-19T00:00:00',
+      сумма: 701,
+      сделкаId: 'd1',
+      изменялась: false,
+    });
+
+    const document = printService.job();
+    expect(document?.kind).toBe('goods-issue');
+
+    if (document?.kind === 'goods-issue') {
+      expect(document.number).toBe('О-ABC123');
+      expect(document.rows[0].unit).toBe('шт');
+      expect(document.total).toBe(701);
+      expect(document.isReturn).toBe(false);
+    }
+  });
+
+  it('не открывает предпросмотр без чекбокса', () => {
+    setup('d1');
+    flushClientAndDeals();
+
+    const component = fixture.componentInstance;
+    const printService = TestBed.inject(PrintService);
+
+    component.rows.set([
+      {
+        ...component.rows()[0],
+        productId: 139,
+        name: 'Шайба Цинк_10',
+        qty: 2,
+        price: 350.5,
+      },
+    ]);
+    fixture.detectChanges();
+
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    saveButton().click();
+
+    httpMock.expectOne('/api/clients/marks/d1/products').flush({
+      id: 501,
+      номер: 'О-ABC123',
+      дата: '2026-11-19T00:00:00',
+      сумма: 701,
+      сделкаId: 'd1',
+      изменялась: false,
+    });
+
+    expect(printService.job()).toBeNull();
   });
 
   it('не отправляет строку без выбранного товара', () => {

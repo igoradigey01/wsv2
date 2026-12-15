@@ -2,6 +2,10 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
 import {
+  MOCK_CASH_RECEIPT,
+  MOCK_CLIENT_OPERATIONS_REGISTRY,
+  MOCK_CLIENT_RECONCILIATION,
+  MOCK_GOODS_ISSUE,
   MOCK_GOODS_RECEIPT,
   MOCK_OPERATIONS_REGISTRY,
   MOCK_PAYMENT_ORDER,
@@ -57,6 +61,30 @@ describe('PrintPreviewModalComponent', () => {
     render(MOCK_OPERATIONS_REGISTRY);
     expect(
       fixture.nativeElement.querySelector('app-operations-registry-print'),
+    ).not.toBeNull();
+  });
+
+  it('переключает шаблоны документов клиента', () => {
+    render(MOCK_GOODS_ISSUE);
+    expect(
+      fixture.nativeElement.querySelector('app-goods-issue-print'),
+    ).not.toBeNull();
+
+    render(MOCK_CASH_RECEIPT);
+    expect(
+      fixture.nativeElement.querySelector('app-cash-receipt-print'),
+    ).not.toBeNull();
+
+    render(MOCK_CLIENT_RECONCILIATION);
+    expect(
+      fixture.nativeElement.querySelector('app-client-reconciliation-print'),
+    ).not.toBeNull();
+
+    render(MOCK_CLIENT_OPERATIONS_REGISTRY);
+    expect(
+      fixture.nativeElement.querySelector(
+        'app-client-operations-registry-print',
+      ),
     ).not.toBeNull();
   });
 

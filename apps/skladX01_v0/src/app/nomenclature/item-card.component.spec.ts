@@ -21,4 +21,29 @@ describe('ItemCardComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('открывает и закрывает справку', () => {
+    fixture.detectChanges();
+
+    const trigger = fixture.nativeElement.querySelector(
+      'button[aria-haspopup="dialog"]',
+    ) as HTMLButtonElement;
+
+    expect(trigger).toBeTruthy();
+
+    trigger.click();
+    fixture.detectChanges();
+
+    expect(component.helpOpen()).toBe(true);
+
+    const panel = fixture.nativeElement.querySelector('app-help-panel');
+
+    expect(panel).toBeTruthy();
+
+    (panel.querySelector('.help-panel__close') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(component.helpOpen()).toBe(false);
+    expect(fixture.nativeElement.querySelector('app-help-panel')).toBeNull();
+  });
 });

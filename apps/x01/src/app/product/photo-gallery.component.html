@@ -1,0 +1,30 @@
+<div class="gallery">
+  @if (activePhoto(); as photo) {
+    <div class="gallery__main">
+      <img
+        [src]="photo.url"
+        [alt]="photo.alt || title()"
+        loading="eager"
+        decoding="async"
+      />
+    </div>
+
+    @if (photos().length > 1) {
+      <div class="gallery__thumbs">
+        @for (item of photos(); track item.id ?? item.url; let index = $index) {
+          <button
+            type="button"
+            class="gallery__thumb"
+            [class.gallery__thumb--active]="index === activeIndex()"
+            (click)="select(index)"
+            [attr.aria-label]="'Фото ' + (index + 1)"
+          >
+            <img [src]="item.url" [alt]="item.alt || title()" loading="lazy" />
+          </button>
+        }
+      </div>
+    }
+  } @else {
+    <div class="gallery__empty">Фото пока нет</div>
+  }
+</div>

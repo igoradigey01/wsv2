@@ -49,6 +49,14 @@ export const appRoutes: Route[] = [
     data: { title: 'Выплата поставщику' },
   },  
   {
+    path: 'nomenclature/card/:id',
+    loadComponent: () =>
+      import('./nomenclature/item-card.component').then(
+        (m) => m.ItemCardComponent,
+      ),
+    data: { title: 'Карточка товара' },
+  },
+  {
     path: 'nomenclature/card',
     loadComponent: () =>
       import('./nomenclature/item-card.component').then(
@@ -115,6 +123,30 @@ export const appRoutes: Route[] = [
         (m) => m.LlmSettingsComponent,
       ),
     data: { title: 'LLM' },
+  },
+  {
+    path: 'admin/voice',
+    loadComponent: () =>
+      import('./admin/voice-settings.component').then(
+        (m) => m.VoiceSettingsComponent,
+      ),
+    data: { title: 'Голосовой ввод' },
+  },
+  {
+    path: 'admin/web-categories',
+    loadComponent: () =>
+      import('./admin/web-categories-admin.component').then(
+        (m) => m.WebCategoriesAdminComponent,
+      ),
+    data: { title: 'Категории сайта' },
+  },
+  {
+    path: 'help',
+    loadComponent: () =>
+      import('./help/help-page.component').then(
+        (m) => m.HelpPageComponent,
+      ),
+    data: { title: 'Справка' },
   },
   { path: '**', redirectTo: 'clients' },
 ];

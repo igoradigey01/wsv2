@@ -1,18 +1,17 @@
 # shared-feature-print
 
-Печатные формы склада: приходная накладная, кассовый ордер, акт сверки и
-реестр операций. Standalone-компоненты, `ChangeDetectionStrategy.OnPush`,
+Печатные формы склада: приходная/расходная накладная, кассовый ордер, акт
+сверки и реестр операций. Standalone-компоненты, `ChangeDetectionStrategy.OnPush`,
 сигналы. Без сторонних UI-библиотек и PDF-генераторов — только `window.print()`.
 
 ## Использование
 
 ```ts
-import {
-  PrintService,
-  toReconciliationDocument,
-} from '@wsv2/shared-feature-print';
+import { PrintService } from '@wsv2/shared-feature-print';
 
-const document = toReconciliationDocument(supplier, deal, products, payments);
+// Документ собирает маппер приложения: supplier-print.mapper.ts
+// или client-print.mapper.ts — библиотека не знает доменных моделей.
+const document = toGoodsReceiptDocument(supplier, deal, header, rows);
 printService.open(document);
 ```
 
@@ -26,10 +25,22 @@ printService.open(document);
 
 ## Документы
 
-- `IGoodsReceiptDocument` — приход/возврат товара;
-- `IPaymentOrderDocument` — расходный или приходный кассовый ордер;
-- `IReconciliationDocument` — акт сверки по сделке;
-- `IOperationsRegistryDocument` — хронологический реестр операций.
+Поставщик:
+
+- `IGoodsReceiptDocument` (`goods-receipt`) — приход/возврат товара;
+- `IPaymentOrderDocument` (`payment-order`) — расходный или приходный кассовый ордер;
+- `IReconciliationDocument` (`reconciliation`) — акт сверки по сделке;
+- `IOperationsRegistryDocument` (`operations-registry`) — хронологический реестр операций.
+
+Клиент:
+
+- `IGoodsIssueDocument` (`goods-issue`) — расходная накладная / товарный чек,
+  возврат подписывается как «Возвратная накладная»;
+- `ICashReceiptDocument` (`cash-receipt`) — ПКО, при возврате — РКО;
+- `IClientReconciliationDocument` (`client-reconciliation`) — акт сверки с
+  клиентом, отрицательное сальдо показывается как «Переплата»;
+- `IClientOperationsRegistryDocument` (`client-operations-registry`) — реестр
+  операций клиента.
 
 Сумма прописью: `amountInWords()` (чистая функция) и пайп `amountInWords`.
 
@@ -49,4 +60,6 @@ printService.open(document);
 ## Моковые данные
 
 `MOCK_GOODS_RECEIPT`, `MOCK_PAYMENT_ORDER`, `MOCK_RECONCILIATION`,
-`MOCK_OPERATIONS_REGISTRY` — для тестов и демонстрации предпросмотра.
+`MOCK_OPERATIONS_REGISTRY`, `MOCK_GOODS_ISSUE`, `MOCK_CASH_RECEIPT`,
+`MOCK_CLIENT_RECONCILIATION`, `MOCK_CLIENT_OPERATIONS_REGISTRY` — для тестов
+и демонстрации предпросмотра.

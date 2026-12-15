@@ -1,0 +1,13 @@
+@if (attributes().length > 0) {
+  <section class="attributes">
+    <h2>Характеристики</h2>
+    <dl class="attributes__list">
+      @for (attribute of attributes(); track attribute.name + attribute.value) {
+        <div class="attributes__row">
+          <dt>{{ attribute.name }}</dt>
+          <dd>{{ attribute.value }}</dd>
+        </div>
+      }
+    </dl>
+  </section>
+}
