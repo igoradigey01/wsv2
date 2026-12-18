@@ -10,7 +10,7 @@ const MODE_LABELS: Record<VoiceMode, string> = {
   server: 'X-01 Whisper (локально)',
 };
 
-/** Встроенная справка: голосовой ввод и базовые сценарии склада. */
+/** Встроенная справка: голосовой ввод, сценарии склада, ревизии и остатки. */
 @Component({
   selector: 'app-help-page',
   imports: [RouterModule],

@@ -5,6 +5,7 @@ import {
 } from '@angular/common/http/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { StockPageComponent } from './stock-page.component';
 
@@ -15,7 +16,7 @@ describe('StockPageComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [StockPageComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
 
     fixture = TestBed.createComponent(StockPageComponent);

@@ -1,9 +1,12 @@
 <section class="revisions-page">
   <div class="page-head">
     <h1>Ревизии</h1>
-    <button type="button" class="action" (click)="openCreate()">
-      Новая ревизия
-    </button>
+    <div class="page-head__actions">
+      <a class="help-link" routerLink="/help" fragment="revisions">? Справка</a>
+      <button type="button" class="action" (click)="openCreate()">
+        Новая ревизия
+      </button>
+    </div>
   </div>
 
   <div class="filters">

@@ -26,6 +26,24 @@ describe('HelpPageComponent', () => {
     expect(text).toContain('Приход от поставщика');
   });
 
+  it('показывает разделы «Ревизии и остатки» и «Остатки»', () => {
+    const fixture = TestBed.createComponent(HelpPageComponent);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const text = element.textContent as string;
+
+    expect(text).toContain('Ревизии и остатки');
+    expect(text).toContain('Остатки');
+    expect(text).toContain('Новая ревизия');
+    expect(text).toContain('Печать ведомости');
+    expect(text).toContain('Пересчитать остатки');
+    expect(text).toContain('Завершить ревизию');
+    expect(text).toContain('Добавить строку');
+    expect(element.querySelector('#revisions')).not.toBeNull();
+    expect(element.querySelector('#stock')).not.toBeNull();
+  });
+
   it('показывает выбранный режим', () => {
     localStorage.setItem('x01.voice-mode', 'server');
 

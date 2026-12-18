@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterModule } from '@angular/router';
 
 import { apiErrorMessage } from '../shared/api-error';
 import { ToastService } from '../shared/toast.service';
@@ -20,7 +21,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 @Component({
   selector: 'app-stock-page',
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, RouterModule],
   templateUrl: './stock-page.component.html',
   styleUrl: './stock-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
