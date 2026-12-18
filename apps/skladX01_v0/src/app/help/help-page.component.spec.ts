@@ -86,6 +86,23 @@ describe('HelpPageComponent', () => {
     expect(text).toContain('Закрытый период после ревизии');
   });
 
+  it('показывает раздел «Пользователи и роли»', () => {
+    const fixture = TestBed.createComponent(HelpPageComponent);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const text = element.textContent as string;
+
+    expect(element.querySelector('#users')).not.toBeNull();
+    expect(element.querySelector('a[href="#users"]')).not.toBeNull();
+    expect(text).toContain('Пользователи и роли');
+    expect(text).toContain('Новый пользователь');
+    expect(text).toContain('Сбросить пароль');
+    expect(text).toContain('Нельзя снять роль администратора с самого себя');
+    expect(text).toContain('admin');
+    expect(text).toContain('manager');
+  });
+
   it('показывает выбранный режим', () => {
     localStorage.setItem('x01.voice-mode', 'server');
 

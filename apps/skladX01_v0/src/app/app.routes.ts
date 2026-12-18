@@ -141,6 +141,14 @@ export const appRoutes: Route[] = [
     data: { title: 'Доступ к контрагентам' },
   },
   {
+    path: 'admin/users',
+    loadComponent: () =>
+      import('./admin/users-admin.component').then(
+        (m) => m.UsersAdminComponent,
+      ),
+    data: { title: 'Пользователи' },
+  },
+  {
     path: 'login',
     loadComponent: () =>
       import('./auth/login-page.component').then(

@@ -112,5 +112,16 @@ describe('AppComponent', () => {
     expect(text).toContain('Админ Тестовый');
     expect(text).toContain('Выйти');
     expect(text).toContain('Контрагенты');
+    expect(text).toContain('Пользователи');
+  });
+
+  it('не показывает пункт «Пользователи» без прав администратора', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    flushStartup(null, {});
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Пользователи');
   });
 });
