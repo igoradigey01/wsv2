@@ -63,6 +63,27 @@ describe('HelpPageComponent', () => {
     expect(text).toContain('Закрытый период после ревизии');
   });
 
+  it('показывает раздел «Клиенты» с планом работы', () => {
+    const fixture = TestBed.createComponent(HelpPageComponent);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const text = element.textContent as string;
+
+    expect(element.querySelector('#clients')).not.toBeNull();
+    expect(element.querySelector('a[href="#clients"]')).not.toBeNull();
+    expect(text).toContain('Новый клиент');
+    expect(text).toContain('заблокирована или скрыта');
+    expect(text).toContain('Отгружено');
+    expect(text).toContain('Оплачено');
+    expect(text).toContain('Новая сделка клиента');
+    expect(text).toContain('Выписать накладную');
+    expect(text).toContain('Оформить возврат');
+    expect(text).toContain('Принять деньги');
+    expect(text).toContain('Вернуть деньги');
+    expect(text).toContain('Закрытый период после ревизии');
+  });
+
   it('показывает выбранный режим', () => {
     localStorage.setItem('x01.voice-mode', 'server');
 

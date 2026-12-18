@@ -3,9 +3,27 @@
   font-family: system-ui, sans-serif;
 }
 
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
 .back {
   display: inline-block;
-  margin-bottom: 1rem;
+  color: var(--c-primary);
+  font-size: 0.875rem;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.help-link {
   color: var(--c-primary);
   font-size: 0.875rem;
   text-decoration: none;

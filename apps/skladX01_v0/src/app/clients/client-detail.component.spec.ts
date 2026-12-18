@@ -113,6 +113,10 @@ describe('ClientDetailComponent', () => {
     expect(text).toContain('R-000002');
     expect(text).toContain('23.10.2023');
     expect(text).toContain('Итого:');
+    expect(text).toContain('Отгружено');
+    expect(text).toContain('Оплачено');
+    expect(text).toContain('500.00');
+    expect(text).toContain('300.00');
   });
 
   it('фильтрует товары и деньги по дате «начиная»', () => {
