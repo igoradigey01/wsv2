@@ -44,6 +44,25 @@ describe('HelpPageComponent', () => {
     expect(element.querySelector('#stock')).not.toBeNull();
   });
 
+  it('показывает раздел «Поставщики» с планом работы', () => {
+    const fixture = TestBed.createComponent(HelpPageComponent);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const text = element.textContent as string;
+
+    expect(element.querySelector('#suppliers')).not.toBeNull();
+    expect(element.querySelector('a[href="#suppliers"]')).not.toBeNull();
+    expect(text).toContain('Новый поставщик');
+    expect(text).toContain('заблокирована или скрыта');
+    expect(text).toContain('Новая сделка поставщика');
+    expect(text).toContain('Принять товар');
+    expect(text).toContain('Оформить возврат');
+    expect(text).toContain('Выплатить');
+    expect(text).toContain('Возврат от поставщика');
+    expect(text).toContain('Закрытый период после ревизии');
+  });
+
   it('показывает выбранный режим', () => {
     localStorage.setItem('x01.voice-mode', 'server');
 

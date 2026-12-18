@@ -1,5 +1,8 @@
 <section class="detail">
-  <a class="back" routerLink="/suppliers">← К поставщикам</a>
+  <div class="top-bar">
+    <a class="back" routerLink="/suppliers">← К поставщикам</a>
+    <a class="help-link" routerLink="/help" fragment="suppliers">? Справка</a>
+  </div>
 
   @if (loading()) {
     <p class="state">Загрузка…</p>
