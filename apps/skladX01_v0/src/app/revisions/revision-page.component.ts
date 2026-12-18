@@ -14,7 +14,8 @@ import { PrintService } from '@wsv2/shared-feature-print';
 
 import { NomenclatureService } from '../nomenclature/nomenclature.service';
 import type { INomenclatureQuick } from '../nomenclature/nomenclature.service';
-import { apiErrorMessage } from '../shared/api-error';
+import { accessErrorMessage, apiErrorMessage } from '../shared/api-error';
+import { AuthService } from '../shared/auth.service';
 import { formatDay } from '../shared/date-format';
 import { ToastService } from '../shared/toast.service';
 import type { IRevisionDetail, IRevisionLine } from './revision.models';
@@ -23,6 +24,7 @@ import { toRevisionSheetDocument } from './revision-print.mapper';
 import { RevisionService } from './revision.service';
 
 const SEARCH_DEBOUNCE_MS = 200;
+const ADMIN_ROLE = 'Администратор';
 
 @Component({
   selector: 'app-revision-page',
@@ -37,7 +39,15 @@ export class RevisionPageComponent implements OnInit {
   private readonly nomenclatureService = inject(NomenclatureService);
   private readonly printService = inject(PrintService);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+
+  readonly completeDeniedHint =
+    'Завершение ревизии и закрытие периода доступно только администратору';
+
+  readonly isAdmin = computed(
+    () => this.auth.user()?.roles.includes(ADMIN_ROLE) ?? false,
+  );
 
   readonly code = signal('');
   readonly revision = signal<IRevisionDetail | null>(null);
@@ -96,7 +106,7 @@ export class RevisionPageComponent implements OnInit {
         error: (error) => {
           this.loading.set(false);
           this.error.set(
-            apiErrorMessage(error, 'Не удалось загрузить ревизию.'),
+            accessErrorMessage(error, 'Не удалось загрузить ревизию.'),
           );
         },
       });
@@ -303,6 +313,11 @@ export class RevisionPageComponent implements OnInit {
 
   complete(): void {
     if (this.saving()) {
+      return;
+    }
+
+    if (!this.isAdmin()) {
+      this.actionError.set(`${this.completeDeniedHint}.`);
       return;
     }
 

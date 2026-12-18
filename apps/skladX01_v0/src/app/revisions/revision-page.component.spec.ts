@@ -12,6 +12,7 @@ import {
 } from '@angular/router';
 import { PrintService } from '@wsv2/shared-feature-print';
 
+import { AuthService } from '../shared/auth.service';
 import { ToastService } from '../shared/toast.service';
 import { RevisionPageComponent } from './revision-page.component';
 
@@ -64,6 +65,12 @@ describe('RevisionPageComponent', () => {
           },
         },
       ],
+    });
+
+    TestBed.inject(AuthService).user.set({
+      id: 'u-admin',
+      name: 'Администратор',
+      roles: ['Администратор'],
     });
 
     fixture = TestBed.createComponent(RevisionPageComponent);
@@ -130,5 +137,112 @@ describe('RevisionPageComponent', () => {
     fixture.detectChanges();
 
     expect(show).toHaveBeenCalledWith('Остатки пересчитаны.');
+  });
+
+  it('администратор завершает ревизию по кнопке', () => {
+    const show = jest.spyOn(toast, 'show').mockImplementation();
+    jest.spyOn(window, 'confirm').mockReturnValue(true);
+
+    const completeButton = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Завершить ревизию'));
+    expect(completeButton).toBeDefined();
+    expect(completeButton!.disabled).toBe(false);
+    completeButton!.click();
+    fixture.detectChanges();
+
+    const request = httpMock.expectOne('/api/revisions/REV-20261218-0001/complete');
+    expect(request.request.method).toBe('POST');
+    request.flush({
+      code: 'REV-20261218-0001',
+      status: 3,
+      receiptsCreated: 1,
+      issuesCreated: 2,
+      zeroDeltaLines: 0,
+    });
+    httpMock
+      .expectOne('/api/revisions/REV-20261218-0001')
+      .flush({ ...DETAIL, status: 3 });
+    fixture.detectChanges();
+
+    expect(show).toHaveBeenCalledWith(
+      expect.stringContaining('Ревизия завершена'),
+    );
+  });
+
+  it('кладовщик видит заблокированную кнопку завершения и подсказку', () => {
+    TestBed.inject(AuthService).user.set({
+      id: 'u-keeper',
+      name: 'Кладовщик',
+      roles: ['Кладовщик'],
+    });
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain(
+      'Завершение ревизии и закрытие периода доступно только администратору',
+    );
+
+    const completeButton = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Завершить ревизию'));
+    expect(completeButton).toBeDefined();
+    expect(completeButton!.disabled).toBe(true);
+
+    completeButton!.click();
+    fixture.detectChanges();
+    httpMock.expectNone('/api/revisions/REV-20261218-0001/complete');
+    expect(fixture.componentInstance.actionError()).toBeNull();
+  });
+
+  it('кладовщик может вводить факт и пересчитывать остатки', () => {
+    TestBed.inject(AuthService).user.set({
+      id: 'u-keeper',
+      name: 'Кладовщик',
+      roles: ['Кладовщик'],
+    });
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector(
+      'input.num-input',
+    ) as HTMLInputElement;
+    input.value = '20';
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const patch = httpMock.expectOne(
+      '/api/revisions/REV-20261218-0001/lines/7',
+    );
+    expect(patch.request.method).toBe('PATCH');
+    patch.flush({ ...DETAIL.lines[0], actualValue: 20, delta: 2 });
+    fixture.detectChanges();
+
+    const refreshButton = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Пересчитать остатки'));
+    expect(refreshButton?.disabled).toBe(false);
+    refreshButton?.click();
+    fixture.detectChanges();
+
+    const refresh = httpMock.expectOne(
+      '/api/revisions/REV-20261218-0001/refresh',
+    );
+    expect(refresh.request.method).toBe('POST');
+    refresh.flush(DETAIL);
+    fixture.detectChanges();
+  });
+
+  it('показывает требование входа при 401', () => {
+    fixture.componentInstance.load();
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne('/api/revisions/REV-20261218-0001')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Требуется вход (роль Администратор или Кладовщик)',
+    );
   });
 });

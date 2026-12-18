@@ -10,7 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterModule } from '@angular/router';
 
-import { apiErrorMessage } from '../shared/api-error';
+import { accessErrorMessage, apiErrorMessage } from '../shared/api-error';
 import { ToastService } from '../shared/toast.service';
 import { SupplierService } from '../suppliers/supplier.service';
 import type { IWarehouse } from '../suppliers/supplier.models';
@@ -112,7 +112,7 @@ export class StockPageComponent implements OnInit {
         error: (error) => {
           this.loading.set(false);
           this.error.set(
-            apiErrorMessage(error, 'Не удалось загрузить остатки.'),
+            accessErrorMessage(error, 'Не удалось загрузить остатки.'),
           );
           this.toast.show('Не удалось загрузить остатки.');
         },

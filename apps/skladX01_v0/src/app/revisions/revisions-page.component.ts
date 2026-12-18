@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 
-import { apiErrorMessage } from '../shared/api-error';
+import { accessErrorMessage, apiErrorMessage } from '../shared/api-error';
 import { formatDay } from '../shared/date-format';
 import { SupplierService } from '../suppliers/supplier.service';
 import type { IWarehouse } from '../suppliers/supplier.models';
@@ -61,7 +61,7 @@ export class RevisionsPageComponent implements OnInit {
         },
         error: (error) => {
           this.error.set(
-            apiErrorMessage(
+            accessErrorMessage(
               error,
               'Не удалось загрузить ревизии. Проверьте, что SkladApi запущен.',
             ),
@@ -143,7 +143,7 @@ export class RevisionsPageComponent implements OnInit {
         error: (error) => {
           this.saving.set(false);
           this.createError.set(
-            apiErrorMessage(error, 'Не удалось создать ревизию.'),
+            accessErrorMessage(error, 'Не удалось создать ревизию.'),
           );
         },
       });

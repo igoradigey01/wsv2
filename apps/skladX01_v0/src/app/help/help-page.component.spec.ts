@@ -86,6 +86,20 @@ describe('HelpPageComponent', () => {
     expect(text).toContain('Закрытый период после ревизии');
   });
 
+  it('описывает разграничение прав в разделе «Ревизии и остатки»', () => {
+    const fixture = TestBed.createComponent(HelpPageComponent);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+
+    expect(text).toContain('Права по ролям');
+    expect(text).toContain('Шаг 4. Проверка и завершение (только Администратор)');
+    expect(text).toContain(
+      'Завершение ревизии и закрытие периода доступно только администратору',
+    );
+    expect(text).toContain('Почему кнопка «Завершить ревизию» неактивна?');
+  });
+
   it('показывает раздел «Пользователи и роли»', () => {
     const fixture = TestBed.createComponent(HelpPageComponent);
     fixture.detectChanges();

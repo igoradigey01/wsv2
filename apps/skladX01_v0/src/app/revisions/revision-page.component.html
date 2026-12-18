@@ -35,11 +35,15 @@
             <button
               type="button"
               class="action"
-              [disabled]="saving()"
+              [disabled]="saving() || !isAdmin()"
+              [title]="isAdmin() ? '' : completeDeniedHint"
               (click)="complete()"
             >
               Завершить ревизию
             </button>
+          }
+          @if (editable() && !isAdmin()) {
+            <span class="complete-hint">{{ completeDeniedHint }}</span>
           }
         </div>
       </div>

@@ -55,4 +55,24 @@ describe('StockPageComponent', () => {
     expect(text).toContain('Винт');
     expect(text).toContain('18.000');
   });
+
+  it('показывает требование входа при 401 на остатках', () => {
+    httpMock.expectOne('/api/warehouses').flush([
+      { id: 1, название: 'Основной', псевдоним: 'осн' },
+    ]);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne(
+        (request) =>
+          request.url === '/api/stock' &&
+          request.params.get('warehouseId') === '1',
+      )
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Требуется вход (роль Администратор или Кладовщик)',
+    );
+  });
 });
