@@ -15,6 +15,7 @@ import {
 import { of } from 'rxjs';
 
 import { SupplierDetailComponent } from './supplier-detail.component';
+import { SupplierFormDialogComponent } from './supplier-form-dialog.component';
 import { DealCreateDialogComponent } from '../shared/deal-create-dialog.component';
 import type {
   ISupplierDealApi,
@@ -80,7 +81,14 @@ describe('SupplierDetailComponent', () => {
   let fixture: ComponentFixture<SupplierDetailComponent>;
   let httpMock: HttpTestingController;
 
-  function setup(id: string, narrow = false): void {
+  function setup(
+    id: string,
+    narrow = false,
+    permissions: Record<string, boolean> = {
+      администратор: true,
+      можноРедактироватьПоставщиков: true,
+    },
+  ): void {
     TestBed.configureTestingModule({
       imports: [SupplierDetailComponent],
       providers: [
@@ -100,6 +108,8 @@ describe('SupplierDetailComponent', () => {
 
     fixture = TestBed.createComponent(SupplierDetailComponent);
     httpMock = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    httpMock.expectOne('/api/counterparties/permissions').flush(permissions);
     fixture.detectChanges();
   }
 
@@ -599,5 +609,60 @@ describe('SupplierDetailComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.editing()).toBeNull();
+  });
+
+  it('администратор редактирует карточку поставщика через PUT', () => {
+    setup('2');
+    flushSupplier();
+    flushLatestDealData();
+
+    const button = fixture.nativeElement.querySelector(
+      '.edit-card-btn',
+    ) as HTMLButtonElement;
+    expect(button).not.toBeNull();
+    button.click();
+    fixture.detectChanges();
+
+    const dialog = fixture.debugElement
+      .query(By.directive(SupplierFormDialogComponent))
+      .componentInstance as SupplierFormDialogComponent;
+    dialog.submitted.emit({
+      name: 'Брянск-2',
+      city: 'Брянск',
+      phone: '89180000000',
+    });
+    fixture.detectChanges();
+
+    const request = httpMock.expectOne({
+      url: '/api/suppliers/2',
+      method: 'PUT',
+    });
+    expect(request.request.body).toEqual({
+      название: 'Брянск-2',
+      город: 'Брянск',
+      телефон: '89180000000',
+    });
+    request.flush({
+      id: 2,
+      название: 'Брянск-2',
+      город: 'Брянск',
+      телефон: '89180000000',
+    });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.editOpen()).toBe(false);
+    expect(fixture.componentInstance.supplier()?.name).toBe('Брянск-2');
+    expect(fixture.nativeElement.textContent).toContain('Брянск-2');
+  });
+
+  it('скрывает кнопку редактирования без права', () => {
+    setup('2', false, {
+      администратор: false,
+      можноРедактироватьПоставщиков: false,
+    });
+    flushSupplier();
+    flushLatestDealData();
+
+    expect(fixture.nativeElement.querySelector('.edit-card-btn')).toBeNull();
   });
 });

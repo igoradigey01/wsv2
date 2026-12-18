@@ -54,7 +54,8 @@ describe('HelpPageComponent', () => {
     expect(element.querySelector('#suppliers')).not.toBeNull();
     expect(element.querySelector('a[href="#suppliers"]')).not.toBeNull();
     expect(text).toContain('Новый поставщик');
-    expect(text).toContain('заблокирована или скрыта');
+    expect(text).toContain('Админ → Контрагенты');
+    expect(text).toContain('Редактировать существующую карточку может только администратор');
     expect(text).toContain('Новая сделка поставщика');
     expect(text).toContain('Принять товар');
     expect(text).toContain('Оформить возврат');
@@ -73,7 +74,8 @@ describe('HelpPageComponent', () => {
     expect(element.querySelector('#clients')).not.toBeNull();
     expect(element.querySelector('a[href="#clients"]')).not.toBeNull();
     expect(text).toContain('Новый клиент');
-    expect(text).toContain('заблокирована или скрыта');
+    expect(text).toContain('Админ → Контрагенты');
+    expect(text).toContain('Редактировать существующую карточку может только администратор');
     expect(text).toContain('Отгружено');
     expect(text).toContain('Оплачено');
     expect(text).toContain('Новая сделка клиента');

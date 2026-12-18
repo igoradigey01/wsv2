@@ -136,8 +136,36 @@ CommonModule не подключён.
 | `/admin/card`, `/admin/types`, `/admin/groups`, `/admin/kinds` | админка номенклатуры |
 | `/admin/web-categories` | витринные категории сайта (дерево, обложки, SEO) |
 | `/admin/llm` | настройки LLM |
+| `/admin/counterparties` | доступ кладовщика к созданию контрагентов (два флага) |
+| `/login` | вход по логину/паролю (cookie Identity) |
 | `/revisions`, `/revisions/:code` | ревизии: список, черновик, ведомость и проведение |
 | `/stock` | остатки по складам |
+
+### Контрагенты: создание, редактирование, доступ
+
+- `shared/auth.service.ts` — `GET /api/auth/me`, `POST /api/auth/login`,
+  `POST /api/auth/logout`; в шапке показываются имя пользователя и «Выйти»
+  либо ссылка «Войти». Вход нужен только для защищённых операций — просмотр
+  разделов по-прежнему доступен без входа.
+- `shared/counterparty-access.service.ts` — загружает
+  `GET /api/counterparties/permissions` (401/ошибка = прав нет) и отдаёт
+  сигналы `canCreateClients`, `canCreateSuppliers`, `canEditClients`,
+  `canEditSuppliers`, `isAdmin`.
+- `clients/clients-page.component.*`, `suppliers/suppliers-page.component.*` —
+  кнопки «Новый клиент» / «Новый поставщик» (скрыты без права) и модальные
+  формы `client-form-dialog` / `supplier-form-dialog` (`POST /api/clients`,
+  `POST /api/suppliers`); ошибки `400`/`403`/`409` показываются в форме.
+- `clients/client-detail.component.*`, `suppliers/supplier-detail.component.*` —
+  кнопка «Редактировать» только для администратора
+  (`PUT /api/clients/{id}`, `PUT /api/suppliers/{id}`), после сохранения
+  карточка обновляется без перезагрузки.
+- `admin/counterparty-settings.component.*` — `/admin/counterparties`: два
+  переключателя «Разрешить кладовщику создавать поставщиков» / «... клиентов»
+  (`GET/PUT /api/counterparties/settings`), только для администратора (при
+  `401`/`403` показывается пояснение). Пункт «Контрагенты» в меню «Админ»
+  виден только администратору.
+- Справка `/help` (`#clients`, `#suppliers`) ссылается на «Админ → Контрагенты»
+  и уточняет, что редактировать карточки может только администратор.
 
 ### Категории сайта (витрина)
 

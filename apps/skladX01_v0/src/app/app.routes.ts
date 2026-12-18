@@ -133,6 +133,22 @@ export const appRoutes: Route[] = [
     data: { title: 'Голосовой ввод' },
   },
   {
+    path: 'admin/counterparties',
+    loadComponent: () =>
+      import('./admin/counterparty-settings.component').then(
+        (m) => m.CounterpartySettingsComponent,
+      ),
+    data: { title: 'Доступ к контрагентам' },
+  },
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./auth/login-page.component').then(
+        (m) => m.LoginPageComponent,
+      ),
+    data: { title: 'Вход' },
+  },
+  {
     path: 'admin/web-categories',
     loadComponent: () =>
       import('./admin/web-categories-admin.component').then(

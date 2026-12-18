@@ -80,6 +80,13 @@ export interface ISupplier {
   phone: string;
 }
 
+/** Тело POST/PUT карточки поставщика в терминах UI. */
+export interface ISupplierSave {
+  name: string;
+  city: string;
+  phone: string;
+}
+
 export interface IWarehouse {
   id: number;
   name: string;

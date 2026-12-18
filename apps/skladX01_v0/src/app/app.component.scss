@@ -1,5 +1,7 @@
 .nav {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 1rem;
   padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--c-border);
@@ -34,6 +36,26 @@
   }
 
   &[open] summary {
+    color: var(--c-primary);
+  }
+}
+
+.nav__auth {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--c-muted-strong);
+}
+
+.nav__logout {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-muted-strong);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
     color: var(--c-primary);
   }
 }

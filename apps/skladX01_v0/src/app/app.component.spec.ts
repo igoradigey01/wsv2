@@ -45,14 +45,36 @@ describe('AppComponent', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('создаётся и показывает индикатор LLM', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    fixture.detectChanges();
+  function flushStartup(
+    user: Record<string, unknown> | null = null,
+    permissions: Record<string, boolean> = {},
+  ): void {
+    if (user) {
+      httpMock.expectOne('/api/auth/me').flush(user);
+    } else {
+      httpMock
+        .expectOne('/api/auth/me')
+        .flush(null, { status: 401, statusText: 'Unauthorized' });
+    }
+
+    if (Object.keys(permissions).length > 0) {
+      httpMock.expectOne('/api/counterparties/permissions').flush(permissions);
+    } else {
+      httpMock
+        .expectOne('/api/counterparties/permissions')
+        .flush(null, { status: 401, statusText: 'Unauthorized' });
+    }
 
     httpMock
       .expectOne((request) => request.url.endsWith('/api/llm/status'))
       .flush(STATUS);
+  }
 
+  it('создаётся и показывает индикатор LLM', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    flushStartup();
     fixture.detectChanges();
 
     const indicator = (fixture.nativeElement as HTMLElement).querySelector(
@@ -67,14 +89,28 @@ describe('AppComponent', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
 
-    httpMock
-      .expectOne((request) => request.url.endsWith('/api/llm/status'))
-      .flush(STATUS);
+    flushStartup();
 
     const host = (fixture.nativeElement as HTMLElement).querySelector(
       'app-print-preview',
     );
 
     expect(host).not.toBeNull();
+  });
+
+  it('показывает имя пользователя и пункт «Контрагенты» администратору', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    flushStartup(
+      { id: 'u1', имя: 'Админ Тестовый', роли: ['Администратор'] },
+      { администратор: true },
+    );
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Админ Тестовый');
+    expect(text).toContain('Выйти');
+    expect(text).toContain('Контрагенты');
   });
 });

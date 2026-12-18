@@ -1,7 +1,18 @@
 <section class="suppliers-page">
   <div class="page-head">
     <h1>Поставщики</h1>
-    <a class="help-link" routerLink="/help" fragment="suppliers">? Справка</a>
+    <div class="page-head__actions">
+      @if (canCreate()) {
+        <button
+          type="button"
+          class="create-btn"
+          (click)="openCreateDialog()"
+        >
+          Новый поставщик
+        </button>
+      }
+      <a class="help-link" routerLink="/help" fragment="suppliers">? Справка</a>
+    </div>
   </div>
 
   <label class="search">
@@ -64,5 +75,14 @@
         }
       </tbody>
     </table>
+  }
+
+  @if (formOpen()) {
+    <app-supplier-form-dialog
+      [saving]="formSaving()"
+      [error]="formError()"
+      (submitted)="submitCreate($event)"
+      (cancelled)="closeCreateDialog()"
+    />
   }
 </section>

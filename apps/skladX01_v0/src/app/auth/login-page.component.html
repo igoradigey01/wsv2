@@ -1,0 +1,44 @@
+<section class="login-page">
+  <h1>Вход</h1>
+  <p class="login-page__hint">
+    Вход нужен для создания карточек контрагентов и доступа к настройкам
+    администратора. Просмотр разделов доступен и без входа.
+  </p>
+
+  <form class="login-page__form" (submit)="submit($event)">
+    <label class="login-page__field">
+      <span>Логин</span>
+      <input
+        type="text"
+        autocomplete="username"
+        [value]="login()"
+        (input)="setLogin($event)"
+      />
+    </label>
+
+    <label class="login-page__field">
+      <span>Пароль</span>
+      <input
+        type="password"
+        autocomplete="current-password"
+        [value]="password()"
+        (input)="setPassword($event)"
+      />
+    </label>
+
+    @if (error()) {
+      <p class="login-page__error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="login-page__actions">
+      <button
+        type="submit"
+        class="login-page__primary"
+        [disabled]="submitting()"
+      >
+        {{ submitting() ? 'Входим…' : 'Войти' }}
+      </button>
+      <a routerLink="/clients">← К клиентам</a>
+    </div>
+  </form>
+</section>

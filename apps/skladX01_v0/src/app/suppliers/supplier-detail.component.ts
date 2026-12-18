@@ -40,6 +40,8 @@ import type {
   IRecordSaved,
 } from '../clients/record-edit-dialog.component';
 import { SupplierService } from './supplier.service';
+import { SupplierFormDialogComponent } from './supplier-form-dialog.component';
+import { CounterpartyAccessService } from '../shared/counterparty-access.service';
 import {
   paymentMethodLabel,
   toGoodsReceiptDocument,
@@ -52,6 +54,7 @@ import type {
   ISupplier,
   ISupplierDeal,
   ISupplierPayment,
+  ISupplierSave,
   ISupplierSummary,
 } from './supplier.models';
 
@@ -92,6 +95,7 @@ function statusOf(error: unknown): number | null {
     PrintIconComponent,
     EditIconComponent,
     DealCreateDialogComponent,
+    SupplierFormDialogComponent,
   ],
   templateUrl: './supplier-detail.component.html',
   styleUrl: './supplier-detail.component.scss',
@@ -104,6 +108,7 @@ export class SupplierDetailComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly breakpoints = inject(BreakpointObserver);
+  private readonly access = inject(CounterpartyAccessService);
 
   /** Узкий экран: блоки «Принятый товар» и «Отданные деньги» идут вкладками. */
   readonly isNarrow = toSignal(
@@ -140,6 +145,13 @@ export class SupplierDetailComponent implements OnInit {
   readonly dealDialogOpen = signal(false);
   readonly dealSaving = signal(false);
   readonly dealError = signal<string | null>(null);
+
+  readonly canEdit = computed(
+    () => this.access.permissions().canEditSuppliers,
+  );
+  readonly editOpen = signal(false);
+  readonly editSaving = signal(false);
+  readonly editError = signal<string | null>(null);
 
   /** UETR прихода, строки которого сейчас загружаются для печати. */
   readonly printingReceiptId = signal<string | null>(null);
@@ -337,6 +349,8 @@ export class SupplierDetailComponent implements OnInit {
   private paymentsSub: Subscription | null = null;
 
   ngOnInit(): void {
+    this.access.ensureLoaded();
+
     this.route.paramMap
       .pipe(
         map((params) => Number(params.get('id'))),
@@ -464,6 +478,51 @@ export class SupplierDetailComponent implements OnInit {
 
     this.dealDialogOpen.set(false);
     this.dealError.set(null);
+  }
+
+  openEditDialog(): void {
+    if (!this.canEdit()) {
+      return;
+    }
+
+    this.editError.set(null);
+    this.editOpen.set(true);
+  }
+
+  closeEditDialog(): void {
+    if (this.editSaving()) {
+      return;
+    }
+
+    this.editOpen.set(false);
+    this.editError.set(null);
+  }
+
+  submitEdit(payload: ISupplierSave): void {
+    if (this.currentId === null || this.editSaving()) {
+      return;
+    }
+
+    this.editSaving.set(true);
+    this.editError.set(null);
+
+    this.supplierService
+      .updateSupplier(this.currentId, payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (supplier) => {
+          this.editSaving.set(false);
+          this.editOpen.set(false);
+          this.supplier.set(supplier);
+          this.toast.show('Карточка поставщика сохранена.');
+        },
+        error: (error: unknown) => {
+          this.editSaving.set(false);
+          this.editError.set(
+            apiErrorMessage(error, 'Не удалось сохранить поставщика.'),
+          );
+        },
+      });
   }
 
   submitDeal(payload: IDealCreatePayload): void {

@@ -16,10 +16,21 @@
   } @else if (client(); as c) {
     <header class="card">
       <div class="card__title">
-        <h1>{{ c.alias }}</h1>
-        <p class="muted">
-          Клиент #{{ c.id }} · {{ c.active ? 'активен' : 'неактивен' }}
-        </p>
+        <div>
+          <h1>{{ c.alias }}</h1>
+          <p class="muted">
+            Клиент #{{ c.id }} · {{ c.active ? 'активен' : 'неактивен' }}
+          </p>
+        </div>
+        @if (canEdit()) {
+          <button
+            type="button"
+            class="edit-card-btn"
+            (click)="openEditDialog()"
+          >
+            Редактировать
+          </button>
+        }
       </div>
 
       <dl class="facts">
@@ -505,6 +516,16 @@
         [error]="dealError()"
         (submitted)="submitDeal($event)"
         (cancelled)="closeDealDialog()"
+      />
+    }
+
+    @if (editOpen()) {
+      <app-client-form-dialog
+        [initial]="c"
+        [saving]="editSaving()"
+        [error]="editError()"
+        (submitted)="submitEdit($event)"
+        (cancelled)="closeEditDialog()"
       />
     }
   }
