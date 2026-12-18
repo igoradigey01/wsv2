@@ -1,0 +1,74 @@
+@let doc = document();
+
+<article class="print-doc">
+  <header class="print-doc__head">
+    <div class="print-doc__org">
+      <strong>Склад</strong>
+    </div>
+
+    <div class="print-doc__title">
+      <h1>Ведомость ревизии</h1>
+      <p class="print-doc__subtitle">№ {{ doc.code }}</p>
+    </div>
+  </header>
+
+  <dl class="print-doc__meta">
+    <div class="print-doc__meta-item">
+      <dt>Склад:</dt>
+      <dd>{{ doc.warehouse }}</dd>
+    </div>
+    <div class="print-doc__meta-item">
+      <dt>Период:</dt>
+      <dd>
+        {{ doc.dateStart | date: 'dd.MM.yyyy' }} — {{ doc.dateEnd | date: 'dd.MM.yyyy' }}
+      </dd>
+    </div>
+    @if (doc.comment) {
+      <div class="print-doc__meta-item">
+        <dt>Комментарий:</dt>
+        <dd>{{ doc.comment }}</dd>
+      </div>
+    }
+  </dl>
+
+  <table class="print-table revision-table">
+    <thead>
+      <tr>
+        <th class="col-index">№</th>
+        <th>Номенклатура</th>
+        <th class="col-unit">Ед. изм.</th>
+        <th class="num col-value">Учёт</th>
+        <th class="col-blank">Факт</th>
+        <th class="col-note">Примечание</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of doc.rows; track $index) {
+        <tr>
+          <td class="col-index">{{ $index + 1 }}</td>
+          <td>
+            {{ row.name }}
+            @if (row.code) {
+              <span class="item-code">({{ row.code }})</span>
+            }
+          </td>
+          <td class="col-unit">{{ row.unit }}</td>
+          <td class="num col-value">{{ row.accounting | number: '1.3-3' }}</td>
+          <td class="col-blank fact-cell"></td>
+          <td class="col-note fact-cell"></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <div class="print-doc__signatures">
+    <div class="print-doc__signature">
+      <span class="print-doc__signature-label">Материально ответственное лицо</span>
+      <span class="print-doc__line"></span>
+    </div>
+    <div class="print-doc__signature">
+      <span class="print-doc__signature-label">Проверил</span>
+      <span class="print-doc__line"></span>
+    </div>
+  </div>
+</article>

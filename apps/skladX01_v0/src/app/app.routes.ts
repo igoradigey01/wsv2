@@ -141,6 +141,30 @@ export const appRoutes: Route[] = [
     data: { title: 'Категории сайта' },
   },
   {
+    path: 'revisions',
+    loadComponent: () =>
+      import('./revisions/revisions-page.component').then(
+        (m) => m.RevisionsPageComponent,
+      ),
+    data: { title: 'Ревизии' },
+  },
+  {
+    path: 'revisions/:code',
+    loadComponent: () =>
+      import('./revisions/revision-page.component').then(
+        (m) => m.RevisionPageComponent,
+      ),
+    data: { title: 'Ревизия' },
+  },
+  {
+    path: 'stock',
+    loadComponent: () =>
+      import('./stock/stock-page.component').then(
+        (m) => m.StockPageComponent,
+      ),
+    data: { title: 'Остатки' },
+  },
+  {
     path: 'help',
     loadComponent: () =>
       import('./help/help-page.component').then(

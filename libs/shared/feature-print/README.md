@@ -1,8 +1,9 @@
 # shared-feature-print
 
 Печатные формы склада: приходная/расходная накладная, кассовый ордер, акт
-сверки и реестр операций. Standalone-компоненты, `ChangeDetectionStrategy.OnPush`,
-сигналы. Без сторонних UI-библиотек и PDF-генераторов — только `window.print()`.
+сверки, реестр операций и ведомость ревизии. Standalone-компоненты,
+`ChangeDetectionStrategy.OnPush`, сигналы. Без сторонних UI-библиотек и
+PDF-генераторов — только `window.print()`.
 
 ## Использование
 
@@ -42,6 +43,12 @@ printService.open(document);
 - `IClientOperationsRegistryDocument` (`client-operations-registry`) — реестр
   операций клиента.
 
+Ревизия:
+
+- `IRevisionSheetDocument` (`revision-sheet`) — печатная ведомость ревизии:
+  склад, период, комментарий, строки (код, название, единица, учётный остаток)
+  и пустые колонки «Факт» / «Примечание» для заполнения от руки.
+
 Сумма прописью: `amountInWords()` (чистая функция) и пайп `amountInWords`.
 
 ## Печать
@@ -61,5 +68,5 @@ printService.open(document);
 
 `MOCK_GOODS_RECEIPT`, `MOCK_PAYMENT_ORDER`, `MOCK_RECONCILIATION`,
 `MOCK_OPERATIONS_REGISTRY`, `MOCK_GOODS_ISSUE`, `MOCK_CASH_RECEIPT`,
-`MOCK_CLIENT_RECONCILIATION`, `MOCK_CLIENT_OPERATIONS_REGISTRY` — для тестов
-и демонстрации предпросмотра.
+`MOCK_CLIENT_RECONCILIATION`, `MOCK_CLIENT_OPERATIONS_REGISTRY`,
+`MOCK_REVISION_SHEET` — для тестов и демонстрации предпросмотра.

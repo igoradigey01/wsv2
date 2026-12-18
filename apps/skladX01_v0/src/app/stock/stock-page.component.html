@@ -1,0 +1,68 @@
+<section class="stock-page">
+  <h1>Остатки</h1>
+
+  <div class="filters">
+    <label>
+      <span>Склад</span>
+      <select [value]="warehouseId() ?? ''" (change)="onWarehouseChange($event)">
+        <option value="">— не выбран —</option>
+        @for (warehouse of warehouses(); track warehouse.id) {
+          <option [value]="warehouse.id">{{ warehouse.name }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="search">
+      <span>Поиск: код или название</span>
+      <input
+        type="search"
+        name="q"
+        [value]="query"
+        (input)="onSearchInput($event)"
+        autocomplete="off"
+        placeholder="Например: винт или НМ-00005"
+      />
+    </label>
+
+    <label class="checkbox">
+      <input
+        type="checkbox"
+        [checked]="includeZero"
+        (change)="onIncludeZeroChange($event)"
+      />
+      <span>Показывать нулевые остатки</span>
+    </label>
+  </div>
+
+  @if (loading()) {
+    <p class="state">Загрузка…</p>
+  } @else if (error()) {
+    <p class="state state--error">
+      {{ error() }}
+      <button type="button" (click)="load()">Повторить</button>
+    </p>
+  } @else if (rows().length === 0) {
+    <p class="state">Остатков по выбранным условиям нет.</p>
+  } @else {
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>Код</th>
+          <th>Номенклатура</th>
+          <th>Ед.</th>
+          <th class="num">Остаток</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.nomenclatureId) {
+          <tr [class.row--negative]="row.balance < 0">
+            <td class="mono">{{ row.code }}</td>
+            <td>{{ row.name }}</td>
+            <td>{{ row.unit }}</td>
+            <td class="num">{{ row.balance | number: '1.3-3' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
