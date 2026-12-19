@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { PrintPreviewModalComponent } from '@wsv2/shared-feature-print';
 
 import { LlmStatusIndicatorComponent } from './shared/llm-status-indicator.component';
@@ -22,6 +22,7 @@ import { CounterpartyAccessService } from './shared/counterparty-access.service'
 export class AppComponent implements OnInit {
   readonly auth = inject(AuthService);
   readonly access = inject(CounterpartyAccessService);
+  private readonly router = inject(Router);
 
   ngOnInit(): void {
     this.auth.loadCurrentUser();
@@ -29,6 +30,8 @@ export class AppComponent implements OnInit {
   }
 
   logout(): void {
-    this.auth.logout();
+    this.auth.logout().subscribe(() => {
+      void this.router.navigateByUrl('/login');
+    });
   }
 }

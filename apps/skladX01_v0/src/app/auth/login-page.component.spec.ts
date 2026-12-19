@@ -6,7 +6,7 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
-import { LoginPageComponent } from './login-page.component';
+import { LoginPageComponent, safeReturnUrl } from './login-page.component';
 
 describe('LoginPageComponent', () => {
   let fixture: ComponentFixture<LoginPageComponent>;
@@ -87,5 +87,15 @@ describe('LoginPageComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Укажите логин и пароль');
+  });
+
+  it('принимает только безопасный внутренний returnUrl', () => {
+    expect(safeReturnUrl('/stock?warehouseId=1')).toBe('/stock?warehouseId=1');
+    expect(safeReturnUrl(null)).toBe('/clients');
+    expect(safeReturnUrl('')).toBe('/clients');
+    expect(safeReturnUrl('https://evil.example/')).toBe('/clients');
+    expect(safeReturnUrl('//evil.example/')).toBe('/clients');
+    expect(safeReturnUrl('/\\evil')).toBe('/clients');
+    expect(safeReturnUrl('/login?returnUrl=/stock')).toBe('/clients');
   });
 });

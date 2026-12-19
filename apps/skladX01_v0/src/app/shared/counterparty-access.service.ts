@@ -55,6 +55,7 @@ export class CounterpartyAccessService {
   readonly loaded = signal(false);
 
   private inFlight = false;
+  private version = 0;
 
   ensureLoaded(): void {
     if (this.loaded() || this.inFlight) {
@@ -69,13 +70,25 @@ export class CounterpartyAccessService {
     this.load();
   }
 
+  reset(): void {
+    this.version += 1;
+    this.inFlight = false;
+    this.permissions.set(EMPTY);
+    this.loaded.set(false);
+  }
+
   private load(): void {
+    const version = ++this.version;
     this.inFlight = true;
 
     this.http
       .get<ICounterpartyPermissionsApi>('/api/counterparties/permissions')
       .pipe(catchError(() => of<ICounterpartyPermissionsApi>({})))
       .subscribe((raw) => {
+        if (version !== this.version) {
+          return;
+        }
+
         this.inFlight = false;
         this.permissions.set(mapPermissions(raw));
         this.loaded.set(true);

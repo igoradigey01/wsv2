@@ -144,10 +144,22 @@ CommonModule не подключён.
 
 ### Контрагенты: создание, редактирование, доступ
 
-- `shared/auth.service.ts` — `GET /api/auth/me`, `POST /api/auth/login`,
-  `POST /api/auth/logout`; в шапке показываются имя пользователя и «Выйти»
-  либо ссылка «Войти». Вход нужен только для защищённых операций — просмотр
-  разделов по-прежнему доступен без входа.
+- `shared/auth-state.service.ts` и `shared/auth.service.ts` — состояние
+  сессии и `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`;
+  `ensureLoaded()` переиспользует один запрос `/api/auth/me`, в шапке
+  показываются имя пользователя и «Выйти» либо ссылка «Войти».
+- `shared/auth.guard.ts` — `authGuard` (требует вход, иначе
+  `/login?returnUrl=...`) и `adminGuard` (только `Администратор`, иначе
+  `/clients`). Защищены все рабочие и админские маршруты; публично открыты
+  только `/login` и `/help`.
+- `shared/auth.interceptor.ts` — при `401` на защищённом API сбрасывает
+  состояние пользователя и переводит на `/login?returnUrl=...`; публичные
+  `/api/auth/*`, `/api/counterparties/permissions` и `/api/llm/status`
+  исключены, чтобы не было циклов редиректов. `returnUrl` проверяется на
+  внутренний путь (`safeReturnUrl`).
+- В меню при анониме скрыты рабочие ссылки, блок «Админ» виден только
+  администратору; кладовщик видит «Клиенты», «Поставщики», «Ревизии»,
+  «Остатки», «Справку».
 - `shared/counterparty-access.service.ts` — загружает
   `GET /api/counterparties/permissions` (401/ошибка = прав нет) и отдаёт
   сигналы `canCreateClients`, `canCreateSuppliers`, `canEditClients`,
@@ -184,9 +196,9 @@ CommonModule не подключён.
   сотрудника создаётся автоматически). Парольная политика: минимум 4 символа.
 - `admin/user-reset-password-dialog.component.*` — модальное окно сброса
   пароля.
-- Маршрут `/admin/users` и пункт «Пользователи» в меню «Админ» видны только
-  при `access.permissions().isAdmin`. Справка `/help` дополнена разделом
-  `#users`.
+- Маршрут `/admin/users` защищён `adminGuard`, пункт «Пользователи» и всё
+  меню «Админ» видны только при роли администратора. Справка `/help` дополнена
+  разделом `#users` и описанием входа/ролей.
 - Тесты: `admin/users-admin.component.spec.ts`, обновлён
   `app.component.spec.ts` (пункт меню только админу), `help-page.component.spec.ts`.
 

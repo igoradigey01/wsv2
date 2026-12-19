@@ -113,6 +113,8 @@ describe('HelpPageComponent', () => {
     expect(text).toContain('Новый пользователь');
     expect(text).toContain('Сбросить пароль');
     expect(text).toContain('Нельзя снять роль администратора с самого себя');
+    expect(text).toContain('Все рабочие разделы требуют входа');
+    expect(text).toContain('история изменений');
     expect(text).toContain('admin');
     expect(text).toContain('manager');
   });

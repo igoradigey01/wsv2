@@ -4,6 +4,23 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { apiErrorMessage } from '../shared/api-error';
 import { AuthService } from '../shared/auth.service';
 
+/** Возвращает только безопасный внутренний путь для редиректа после входа. */
+export function safeReturnUrl(value: string | null): string {
+  const url = value?.trim() ?? '';
+
+  if (
+    !url.startsWith('/') ||
+    url.startsWith('//') ||
+    url.includes('\\') ||
+    url === '/login' ||
+    url.startsWith('/login?')
+  ) {
+    return '/clients';
+  }
+
+  return url;
+}
+
 @Component({
   selector: 'app-login-page',
   imports: [RouterModule],
@@ -50,8 +67,10 @@ export class LoginPageComponent {
     this.auth.login(login, password).subscribe({
       next: () => {
         this.submitting.set(false);
-        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-        void this.router.navigateByUrl(returnUrl || '/clients');
+        const returnUrl = safeReturnUrl(
+          this.route.snapshot.queryParamMap.get('returnUrl'),
+        );
+        void this.router.navigateByUrl(returnUrl);
       },
       error: (error: unknown) => {
         this.submitting.set(false);

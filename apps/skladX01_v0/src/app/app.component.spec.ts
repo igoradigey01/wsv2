@@ -115,13 +115,40 @@ describe('AppComponent', () => {
     expect(text).toContain('Пользователи');
   });
 
-  it('не показывает пункт «Пользователи» без прав администратора', () => {
+  it('показывает кладовщику рабочие разделы, но не меню «Админ»', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    flushStartup(
+      { id: 'u2', имя: 'Кладовщик Тестовый', роли: ['Кладовщик'] },
+      { кладовщик: true },
+    );
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Кладовщик Тестовый');
+    expect(text).toContain('Клиенты');
+    expect(text).toContain('Поставщики');
+    expect(text).toContain('Ревизии');
+    expect(text).toContain('Остатки');
+    expect(text).toContain('Справка');
+    expect(text).not.toContain('Админ');
+    expect(text).not.toContain('Пользователи');
+    expect(text).not.toContain('Контрагенты');
+  });
+
+  it('не показывает рабочие ссылки и админ-меню без входа', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
 
     flushStartup(null, {});
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).not.toContain('Пользователи');
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Войти');
+    expect(text).toContain('Справка');
+    expect(text).not.toContain('Клиенты');
+    expect(text).not.toContain('Пользователи');
+    expect(text).not.toContain('Админ');
   });
 });
