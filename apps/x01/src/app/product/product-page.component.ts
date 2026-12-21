@@ -2,16 +2,29 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  RESPONSE_INIT,
   inject,
   signal,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
+import { CompanyInformationService } from '@wsv2/app-config';
+
 import { CartStore } from '../core/cart.store';
+import {
+  buildOrganizationJsonLd,
+  buildProductJsonLd,
+} from '../core/seo-jsonld';
+import { SeoProfileService } from '../core/seo-profile.service';
+import {
+  keywordsWith,
+  notFoundTitle,
+  productDescription,
+  productMetaTitle,
+} from '../core/seo-templates';
 import { ShopApiService } from '../core/shop-api.service';
 import { SeoService } from '../core/seo.service';
-import { PUBLIC_ORIGIN } from '../core/ssr-tokens';
 import type { ShopProduct } from '../core/models';
 import { PricePipe } from '../shared/price.pipe';
 import { AttributesListComponent } from './attributes-list.component';
@@ -33,9 +46,11 @@ export class ProductPageComponent {
   private readonly shop = inject(ShopApiService);
   private readonly cart = inject(CartStore);
   private readonly seo = inject(SeoService);
+  private readonly company = inject(CompanyInformationService);
+  private readonly seoProfile = inject(SeoProfileService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly publicOrigin = inject(PUBLIC_ORIGIN);
+  private readonly responseInit = inject(RESPONSE_INIT, { optional: true });
   private timer?: ReturnType<typeof setTimeout>;
 
   readonly product = signal<ShopProduct | null>(null);
@@ -52,6 +67,7 @@ export class ProductPageComponent {
         if (!value) {
           this.notFound.set(true);
           this.loading.set(false);
+          this.applyNotFoundSeo();
           return;
         }
 
@@ -92,25 +108,80 @@ export class ProductPageComponent {
 
       if (!product) {
         this.notFound.set(true);
-        this.seo.set('Товар не найден');
+        this.applyNotFoundSeo();
         return;
       }
 
-      this.seo.set(
-        product.metaTitle || product.title,
-        product.metaDescription || product.shortDescription,
-        this.canonical(`/product/${product.slug || product.id}`),
-      );
+      this.applySeo(product);
     });
   }
 
-  /** canonical: в браузере — из location, на сервере — из PUBLIC_ORIGIN. */
-  private canonical(path: string): string | null {
-    const origin =
-      typeof window !== 'undefined' && window.location
-        ? window.location.origin
-        : this.publicOrigin;
+  private applySeo(product: ShopProduct): void {
+    const profile = this.seoProfile.profile();
+    const canonicalPath = `/product/${encodeURIComponent(
+      product.slug || String(product.id),
+    )}`;
+    const canonicalUrl = this.seo.absoluteUrl(canonicalPath) ?? canonicalPath;
+    const description = productDescription(
+      profile,
+      product.title,
+      product.metaDescription,
+      product.shortDescription,
+    );
+    const mainPhoto =
+      product.photos.find((photo) => photo.isMain)?.url ||
+      product.photos[0]?.url ||
+      null;
+    const fallbackImage = 'assets/company_information/photo_1.webp';
 
-    return origin ? `${origin.replace(/\/+$/, '')}${path}` : null;
+    this.seo.set({
+      title: productMetaTitle(profile, product.title, product.metaTitle),
+      description,
+      canonicalPath,
+      robots: 'index, follow',
+      image: mainPhoto || fallbackImage,
+      imageAlt: product.title,
+      type: 'product',
+      keywords: keywordsWith(profile, [
+        product.title,
+        product.category ?? null,
+      ]),
+      jsonLd: [
+        buildOrganizationJsonLd({
+          origin: this.seo.origin,
+          profile,
+          company: this.company,
+        }),
+        buildProductJsonLd({
+          origin: this.seo.origin,
+          profile,
+          canonicalUrl,
+          fallbackImage,
+          product: {
+            id: product.id,
+            title: product.title,
+            description: product.fullDescription?.trim() || description,
+            category: product.category,
+            price: product.price,
+            inStock: product.inStock,
+            photos: product.photos,
+          },
+        }),
+      ],
+    });
+  }
+
+  private applyNotFoundSeo(): void {
+    const profile = this.seoProfile.profile();
+
+    this.seo.set({
+      title: notFoundTitle(profile),
+      description: `${profile.brandName}: товар не найден или снят с публикации.`,
+      robots: 'noindex, nofollow',
+    });
+
+    if (this.responseInit) {
+      this.responseInit.status = 404;
+    }
   }
 }

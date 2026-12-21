@@ -8,6 +8,17 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 
+import { loadSeoProfile } from './seo/seo-profile.server';
+import {
+  buildRobotsTxt,
+  buildSitemapXml,
+  collectCategoryPaths,
+  collectProductPaths,
+  normalizeOrigin,
+  type SitemapCategoryNode,
+  type SitemapProductNode,
+} from './seo/sitemap';
+
 /**
  * SSR-сервер витрины x01.
  *  - статика собирается `nx build x01` в каталог `browser/` рядом с этим файлом;
@@ -44,6 +55,206 @@ const allowedHosts = (process.env['NG_ALLOWED_HOSTS'] ?? '*')
 
 const angularApp = new AngularNodeAppEngine({ allowedHosts });
 
+const SITEMAP_TTL_MS = 10 * 60 * 1000;
+const SITEMAP_PAGE_SIZE = 200;
+const SITEMAP_MAX_PAGES = 1000;
+
+interface RawCategoryNode {
+  slug?: string | null;
+  дети?: RawCategoryNode[];
+}
+
+interface RawProductListItem {
+  id: number;
+  slug?: string | null;
+}
+
+interface SitemapCacheEntry {
+  origin: string;
+  xml: string;
+  expiresAt: number;
+}
+
+let sitemapCache: SitemapCacheEntry | null = null;
+let sitemapInFlight: Promise<string> | null = null;
+
+function firstHeader(value: string | string[] | undefined): string {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw?.split(',')[0]?.trim() ?? '';
+}
+
+function getPublicOrigin(request: IncomingMessage): string {
+  const configured = process.env['PUBLIC_ORIGIN']?.trim();
+
+  if (configured) {
+    return normalizeOrigin(configured);
+  }
+
+  const proto = firstHeader(request.headers['x-forwarded-proto']) || 'http';
+  const host =
+    firstHeader(request.headers['x-forwarded-host']) ||
+    firstHeader(request.headers['host']) ||
+    `localhost:${port}`;
+
+  return normalizeOrigin(`${proto}://${host}`);
+}
+
+function getShopApiBase(origin: string): string {
+  const configured =
+    process.env['INTERNAL_API_URL']?.trim() ||
+    process.env['SHOP_API_URL']?.trim();
+
+  return normalizeOrigin(configured || origin);
+}
+
+async function fetchJson<T>(url: string, timeoutMs = 5000): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: { accept: 'application/json' },
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status} для ${url}`);
+    }
+
+    return (await response.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function mapCategoryNode(raw: RawCategoryNode): SitemapCategoryNode {
+  return {
+    slug: raw.slug ?? null,
+    children: (raw.дети ?? []).map((child) => mapCategoryNode(child)),
+  };
+}
+
+async function fetchAllProducts(
+  apiBase: string,
+): Promise<SitemapProductNode[]> {
+  const products: SitemapProductNode[] = [];
+  const seen = new Set<number>();
+  let offset = 0;
+
+  for (let page = 0; page < SITEMAP_MAX_PAGES; page++) {
+    const url =
+      `${apiBase}/api/shop/products?limit=${SITEMAP_PAGE_SIZE}&offset=${offset}`;
+    const items = await fetchJson<RawProductListItem[]>(url);
+
+    if (!Array.isArray(items)) {
+      break;
+    }
+
+    for (const item of items) {
+      if (
+        item &&
+        typeof item.id === 'number' &&
+        Number.isFinite(item.id) &&
+        !seen.has(item.id)
+      ) {
+        seen.add(item.id);
+        products.push({ id: item.id, slug: item.slug ?? null });
+      }
+    }
+
+    if (items.length < SITEMAP_PAGE_SIZE) {
+      break;
+    }
+
+    offset += SITEMAP_PAGE_SIZE;
+  }
+
+  return products;
+}
+
+async function buildSitemapForOrigin(origin: string): Promise<string> {
+  const apiBase = getShopApiBase(origin);
+  const [tree, products] = await Promise.all([
+    fetchJson<{ категории?: RawCategoryNode[] }>(
+      `${apiBase}/api/shop/categories`,
+    ),
+    fetchAllProducts(apiBase),
+  ]);
+
+  const categories = (tree.категории ?? []).map((item) =>
+    mapCategoryNode(item),
+  );
+
+  return buildSitemapXml(
+    origin,
+    collectCategoryPaths(categories),
+    collectProductPaths(products),
+  );
+}
+
+async function getSitemap(origin: string): Promise<string> {
+  const now = Date.now();
+
+  if (
+    sitemapCache &&
+    sitemapCache.origin === origin &&
+    sitemapCache.expiresAt > now
+  ) {
+    return sitemapCache.xml;
+  }
+
+  if (sitemapInFlight) {
+    return sitemapInFlight;
+  }
+
+  sitemapInFlight = (async () => {
+    try {
+      const xml = await buildSitemapForOrigin(origin);
+      sitemapCache = {
+        origin,
+        xml,
+        expiresAt: Date.now() + SITEMAP_TTL_MS,
+      };
+      return xml;
+    } catch (error) {
+      console.error('[sitemap] не удалось собрать sitemap.xml:', error);
+
+      if (sitemapCache && sitemapCache.origin === origin) {
+        return sitemapCache.xml;
+      }
+
+      throw error;
+    } finally {
+      sitemapInFlight = null;
+    }
+  })();
+
+  return sitemapInFlight;
+}
+
+function sendBody(
+  request: IncomingMessage,
+  response: ServerResponse,
+  statusCode: number,
+  contentType: string,
+  body: string,
+  cacheControl?: string,
+): void {
+  response.statusCode = statusCode;
+  response.setHeader('Content-Type', contentType);
+
+  if (cacheControl) {
+    response.setHeader('Cache-Control', cacheControl);
+  }
+
+  if (request.method?.toUpperCase() === 'HEAD') {
+    response.end();
+    return;
+  }
+
+  response.end(body);
+}
+
 /** Отдать файл из browser-dist, если он там есть. */
 function serveStatic(pathname: string, response: ServerResponse): boolean {
   const candidate = normalize(join(browserDistFolder, pathname));
@@ -74,6 +285,56 @@ const requestHandler = async (
   response: ServerResponse,
 ): Promise<void> => {
   const pathname = decodeURIComponent((request.url ?? '/').split('?')[0]);
+  const method = (request.method ?? 'GET').toUpperCase();
+  const isGetOrHead = method === 'GET' || method === 'HEAD';
+
+  if (isGetOrHead && pathname === '/robots.txt') {
+    sendBody(
+      request,
+      response,
+      200,
+      'text/plain; charset=utf-8',
+      buildRobotsTxt(getPublicOrigin(request)),
+      'public, max-age=3600',
+    );
+    return;
+  }
+
+  if (isGetOrHead && pathname === '/api/seo-profile') {
+    sendBody(
+      request,
+      response,
+      200,
+      'application/json; charset=utf-8',
+      JSON.stringify(loadSeoProfile(browserDistFolder)),
+      'public, max-age=300',
+    );
+    return;
+  }
+
+  if (isGetOrHead && pathname === '/sitemap.xml') {
+    try {
+      const xml = await getSitemap(getPublicOrigin(request));
+      sendBody(
+        request,
+        response,
+        200,
+        'application/xml; charset=utf-8',
+        xml,
+        'public, max-age=900',
+      );
+    } catch {
+      sendBody(
+        request,
+        response,
+        503,
+        'text/plain; charset=utf-8',
+        'Sitemap temporarily unavailable\n',
+        'no-store',
+      );
+    }
+    return;
+  }
 
   if (pathname !== '/' && !pathname.endsWith('/') && serveStatic(pathname, response)) {
     return;

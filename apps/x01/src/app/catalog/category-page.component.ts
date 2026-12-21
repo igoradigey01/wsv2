@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  RESPONSE_INIT,
   inject,
   signal,
 } from '@angular/core';
@@ -10,6 +11,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { CompanyInformationService } from '@wsv2/app-config';
 
+import { buildOrganizationJsonLd } from '../core/seo-jsonld';
+import { SeoProfileService } from '../core/seo-profile.service';
+import {
+  categoryDescription,
+  categoryTitle,
+  keywordsWith,
+  notFoundTitle,
+} from '../core/seo-templates';
 import { ShopApiService } from '../core/shop-api.service';
 import { SeoService } from '../core/seo.service';
 import type {
@@ -30,8 +39,10 @@ export class CategoryPageComponent {
   private readonly shop = inject(ShopApiService);
   private readonly seo = inject(SeoService);
   private readonly company = inject(CompanyInformationService);
+  private readonly seoProfile = inject(SeoProfileService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly responseInit = inject(RESPONSE_INIT, { optional: true });
 
   readonly category = signal<ShopWebCategory | null>(null);
   readonly breadcrumbs = signal<ShopCategoryBreadcrumb[]>([]);
@@ -49,6 +60,7 @@ export class CategoryPageComponent {
     if (!slug) {
       this.notFound.set(true);
       this.loading.set(false);
+      this.applyNotFoundSeo();
       return;
     }
 
@@ -62,6 +74,7 @@ export class CategoryPageComponent {
       if (!page) {
         this.notFound.set(true);
         this.loading.set(false);
+        this.applyNotFoundSeo();
         return;
       }
 
@@ -77,10 +90,41 @@ export class CategoryPageComponent {
   }
 
   private applySeo(category: ShopWebCategory): void {
-    const companyName = this.company.company_name || 'Магазин';
-    this.seo.set(
-      `${category.name} — ${companyName}`,
-      `Товары раздела «${category.name}» в каталоге ${companyName}.`,
-    );
+    const profile = this.seoProfile.profile();
+
+    this.seo.set({
+      title: categoryTitle(profile, category.name),
+      description: categoryDescription(profile, category.name),
+      canonicalPath: `/catalog/${encodeURIComponent(category.slug)}`,
+      robots: 'index, follow',
+      image:
+        category.coverUrl ||
+        this.company.company_photo?.[0]?.url ||
+        'assets/company_information/photo_1.webp',
+      imageAlt: category.name,
+      type: 'website',
+      keywords: keywordsWith(profile, [category.name]),
+      jsonLd: [
+        buildOrganizationJsonLd({
+          origin: this.seo.origin,
+          profile,
+          company: this.company,
+        }),
+      ],
+    });
+  }
+
+  private applyNotFoundSeo(): void {
+    const profile = this.seoProfile.profile();
+
+    this.seo.set({
+      title: notFoundTitle(profile),
+      description: `${profile.brandName}: раздел каталога не найден.`,
+      robots: 'noindex, nofollow',
+    });
+
+    if (this.responseInit) {
+      this.responseInit.status = 404;
+    }
   }
 }

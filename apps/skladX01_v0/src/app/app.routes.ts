@@ -174,7 +174,11 @@ export const appRoutes: Route[] = [
       import('./auth/login-page.component').then(
         (m) => m.LoginPageComponent,
       ),
-    data: { title: 'Вход' },
+    data: {
+      title: 'Вход',
+      description:
+        'X-01 — современное ПО складского учёта и автоматизации производства с интегрированным веб-магазином для прямой работы с клиентами без посредников. Вход для администратора и кладовщика.',
+    },
   },
   {
     path: 'admin/web-categories',
@@ -218,7 +222,11 @@ export const appRoutes: Route[] = [
       import('./help/help-page.component').then(
         (m) => m.HelpPageComponent,
       ),
-    data: { title: 'Справка' },
+    data: {
+      title: 'Справка',
+      description:
+        'Справка по работе с X-01: складской учёт, автоматизация производства и прямые продажи через встроенный веб-магазин.',
+    },
   },
   { path: '**', redirectTo: 'clients' },
 ];

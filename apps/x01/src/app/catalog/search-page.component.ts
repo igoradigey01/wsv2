@@ -8,8 +8,8 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { CompanyInformationService } from '@wsv2/app-config';
-
+import { SeoProfileService } from '../core/seo-profile.service';
+import { keywordsWith, searchTitle } from '../core/seo-templates';
 import { ShopApiService } from '../core/shop-api.service';
 import { SeoService } from '../core/seo.service';
 import type { ShopProductListItem } from '../core/models';
@@ -25,7 +25,7 @@ import { ProductCardComponent } from '../catalog/product-card.component';
 export class SearchPageComponent {
   private readonly shop = inject(ShopApiService);
   private readonly seo = inject(SeoService);
-  private readonly company = inject(CompanyInformationService);
+  private readonly seoProfile = inject(SeoProfileService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -39,6 +39,7 @@ export class SearchPageComponent {
       .subscribe((params) => {
         const query = (params.get('q') ?? '').trim();
         this.query.set(query);
+        this.applySeo(query);
 
         if (!query) {
           this.products.set([]);
@@ -51,9 +52,19 @@ export class SearchPageComponent {
           this.products.set(products);
           this.loading.set(false);
         });
-
-        const companyName = this.company.company_name || 'Магазин';
-        this.seo.set(`Поиск: ${query} — ${companyName}`);
       });
+  }
+
+  private applySeo(query: string): void {
+    const profile = this.seoProfile.profile();
+
+    this.seo.set({
+      title: searchTitle(profile, query),
+      description: query
+        ? `Результаты поиска по запросу «${query}» в каталоге ${profile.brandName}. ${profile.nicheDescription}`
+        : profile.nicheDescription,
+      robots: 'noindex, follow',
+      keywords: keywordsWith(profile, query ? [query] : []),
+    });
   }
 }

@@ -20,9 +20,11 @@ export const ssrUrlInterceptor: HttpInterceptorFn = (request, next) => {
     return next(request);
   }
 
-  const origin = request.url.startsWith('/api/')
-    ? inject(INTERNAL_API_URL)
-    : inject(SERVER_ORIGIN);
+  const origin = request.url.startsWith('/api/seo-profile')
+    ? inject(SERVER_ORIGIN)
+    : request.url.startsWith('/api/')
+      ? inject(INTERNAL_API_URL)
+      : inject(SERVER_ORIGIN);
 
   if (!origin) {
     return next(request);

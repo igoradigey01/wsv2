@@ -6,6 +6,7 @@ import { LlmStatusIndicatorComponent } from './shared/llm-status-indicator.compo
 import { ToastComponent } from './shared/toast.component';
 import { AuthService } from './shared/auth.service';
 import { CounterpartyAccessService } from './shared/counterparty-access.service';
+import { PageMetaService } from './shared/page-meta.service';
 
 @Component({
   imports: [
@@ -23,8 +24,10 @@ export class AppComponent implements OnInit {
   readonly auth = inject(AuthService);
   readonly access = inject(CounterpartyAccessService);
   private readonly router = inject(Router);
+  private readonly pageMeta = inject(PageMetaService);
 
   ngOnInit(): void {
+    this.pageMeta.init();
     this.auth.loadCurrentUser();
     this.access.ensureLoaded();
   }

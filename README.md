@@ -24,6 +24,85 @@
 \* в `prod.json` `shopUri` пока заглушка (`http://localhost:5250/`) — при боевом деплое
 заменить на реальный адрес ShopApi.
 
+## SEO и runtime-профиль витрины `x01`
+
+- `apps/x01/src/app/core/seo.service.ts` управляет `<title>`, `description`, `robots`,
+  OpenGraph, `canonical` и JSON-LD-скриптами в `<head>`; при SSR всё это попадает
+  в исходный HTML.
+- Нишевые тексты и параметры вынесены в JSON-профиль:
+  `apps/x01/src/assets/seo-profile.default.json` (встроенный default — корпусная
+  мебель, `FurnitureStore`). Шаблон для разных ниш —
+  `apps/x01/seo-profile.example.json`: в нём есть `_readme` и блок `examples` с
+  готовыми пресетами `custom_furniture`, `laminate_flooring`,
+  `upholstered_furniture`, `hardware_countertops`. JSON не поддерживает
+  комментарии, поэтому пояснения лежат в `_readme`; рантайм игнорирует `_readme`
+  и `examples`, читая только корневые поля профиля.
+- Поля профиля:
+  - `brandName` — название магазина/производства;
+  - `nicheTitle` — заголовок главной (`<h1>` и `<title>`);
+  - `nicheDescription` — описание для `<meta name="description">`, OpenGraph и подвала;
+  - `keywords` — массив ключевых фраз;
+  - `schemaOrgType` — тип организации в Schema.org (`FurnitureStore` — мебель,
+    корпусная мебель, диваны/кровати; `HomeGoodsStore` — ламинат, напольные
+    покрытия, товары для дома; `HardwareStore` — фурнитура и комплектующие);
+  - `footerAboutText` — SEO-блок в подвале о специализации и прямых продажах;
+  - `platformTagline` — описание платформы X-01 для `SoftwareApplication` и подвала.
+- **`PUBLIC_ORIGIN`** — переменная окружения SSR-сервера, публичный origin витрины
+  со схемой и доменом (например, `https://x01.x-01.ru`; локально —
+  `http://127.0.0.1:4000`). Задавать обязательно в production: от неё зависят
+  абсолютные `canonical`, OpenGraph, URL в JSON-LD, `Sitemap:` в `robots.txt` и
+  `<loc>` в `sitemap.xml`. Если переменная не задана, `server.ts` для
+  `robots.txt`/`sitemap.xml` берёт `X-Forwarded-Proto`/`Host`, но SSR-метатеги
+  останутся с относительными URL — поэтому в окружении контейнера её нужно
+  прописывать явно. При смене домена `PUBLIC_ORIGIN` обновляется вместе с
+  перезапуском/пересозданием SSR.
+- **`SEO_PROFILE_PATH`** — необязательная переменная окружения SSR-сервера: путь к
+  JSON-профилю внутри контейнера (для нового клиента —
+  `/app/config/seo-profile.json`). Сервер читает файл при старте и перечитывает
+  по `mtime`, поэтому после замены файла пересборка образа не нужна — достаточно
+  перезапустить/пересоздать контейнер SSR. Если переменная не задана, файл не
+  существует или содержит битый JSON, используется встроенный
+  `seo-profile.default.json`. Клиентский Angular получает профиль через
+  `GET /api/seo-profile` (SSR применяет его сразу при рендеринге).
+- Пример запуска с внешним профилем без пересборки:
+
+```bash
+SEO_PROFILE_PATH=/app/config/seo-profile.json \
+PUBLIC_ORIGIN=https://x01.x-01.ru \
+node dist/apps/x01/server/server.mjs
+```
+
+- `server.ts` дополнительно отдаёт `/robots.txt` и динамический `/sitemap.xml`:
+  категории и опубликованные товары подтягиваются из ShopApi (`INTERNAL_API_URL` /
+  `SHOP_API_URL`, fallback — `PUBLIC_ORIGIN`), XML кешируется на 10 минут.
+  Caddy витрины должен направлять `/api/seo-profile` в SSR (текущая схема:
+  `/api/shop/*` → ShopApi, остальное → SSR).
+- Локальный запуск SSR после сборки:
+
+```bash
+PORT=4000 \
+SERVER_ORIGIN=http://127.0.0.1:4000 \
+PUBLIC_ORIGIN=http://127.0.0.1:4000 \
+INTERNAL_API_URL=http://127.0.0.1:5250 \
+BROWSER_DIR=/mnt/developer/wsv3/dist/apps/x01/browser \
+NG_ALLOWED_HOSTS=127.0.0.1,localhost \
+node /mnt/developer/wsv3/dist/apps/x01/server/server.mjs
+```
+
+Проверка: `curl -s http://127.0.0.1:4000/`, `/catalog/<slug>`, `/product/<slug>`,
+`/robots.txt`, `/sitemap.xml`, `/api/seo-profile`. Для проверки внешнего профиля
+без пересборки задать `SEO_PROFILE_PATH=/path/to/seo-profile.json` и перезапустить
+SSR.
+
+### Служебный UI склада `skladX01_v0` и индексация
+
+`skladX01_v0` — закрытый рабочий интерфейс: в `index.html` и `PageMetaService`
+выставлен `robots: noindex, nofollow`, в `public/robots.txt` — `Disallow: /`.
+Динамические `title`/`description` по маршрутам обновляются в
+`apps/skladX01_v0/src/app/shared/page-meta.service.ts`; на `/login` сохраняется
+описание платформы X-01 (ПО складского учёта и автоматизации производства с
+интегрированным веб-магазином для прямых продаж).
+
 ## документация в папке 'docs'
   - help : go in dir docs
 

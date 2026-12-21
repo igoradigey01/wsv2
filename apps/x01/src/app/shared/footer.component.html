@@ -1,9 +1,12 @@
 <footer class="shop-footer">
   <div class="shop-footer__inner">
     <div>
-      <strong>{{ companyName }}</strong>
-      @if (activities) {
-        <p>{{ activities }}</p>
+      <strong>{{ profile().brandName }}</strong>
+      @if (profile().nicheDescription) {
+        <p>{{ profile().nicheDescription }}</p>
+      }
+      @if (profile().footerAboutText) {
+        <p>{{ profile().footerAboutText }}</p>
       }
     </div>
 
@@ -17,10 +20,13 @@
       @if (workTime) {
         <p>Режим работы: {{ workTime.start }}–{{ workTime.end }}</p>
       }
+      <p class="shop-footer__platform">
+        X-01 — {{ profile().platformTagline }}
+      </p>
     </div>
 
     <div class="shop-footer__copy">
-      © {{ copyright }} {{ companyName }}
+      © {{ copyright }} {{ profile().brandName }}
     </div>
   </div>
 </footer>
