@@ -1,7 +1,12 @@
 <footer class="shop-footer">
   <div class="shop-footer__inner">
     <div>
-      <strong>{{ profile().brandName }}</strong>
+      <img
+        class="shop-footer__logo"
+        [src]="logoUrl"
+        [alt]="profile().brandName"
+        loading="lazy"
+      />
       @if (profile().nicheDescription) {
         <p>{{ profile().nicheDescription }}</p>
       }

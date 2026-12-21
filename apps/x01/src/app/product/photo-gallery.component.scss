@@ -7,7 +7,7 @@
     aspect-ratio: 4 / 3;
     border-radius: 16px;
     overflow: hidden;
-    background: #f2f2f5;
+    background: var(--subtle-background, #F5F5F4);
 
     img {
       width: 100%;
@@ -23,8 +23,8 @@
     align-items: center;
     justify-content: center;
     border-radius: 16px;
-    background: #f2f2f5;
-    color: #9a9aa5;
+    background: var(--subtle-background, #F5F5F4);
+    color: #A8A29E;
   }
 
   &__thumbs {
@@ -42,7 +42,7 @@
     border: 2px solid transparent;
     border-radius: 10px;
     overflow: hidden;
-    background: #f2f2f5;
+    background: var(--subtle-background, #F5F5F4);
     cursor: pointer;
 
     img {
@@ -53,7 +53,7 @@
     }
 
     &--active {
-      border-color: var(--primary-color, #8c2b5e);
+      border-color: var(--primary-color, #D97706);
     }
   }
 }

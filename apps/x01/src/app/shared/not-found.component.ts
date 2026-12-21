@@ -23,7 +23,7 @@ import { SeoService } from '../core/seo.service';
     }
 
     a {
-      color: #8c2b5e;
+      color: #D97706;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
