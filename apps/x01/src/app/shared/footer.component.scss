@@ -1,31 +1,21 @@
 .shop-footer {
-  margin-top: 48px;
+  margin-top: 16px;
   background: #1C1917;
   color: #E7E5E4;
+  font-size: 13px;
+  line-height: 1.4;
 
   &__inner {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 32px 20px;
+    padding: 14px 20px 12px;
     display: grid;
     grid-template-columns: 2fr 1fr;
-    gap: 24px 40px;
-  }
-
-  &__logo {
-    display: block;
-    width: auto;
-    height: 54px;
-    max-width: 200px;
-    margin-bottom: 12px;
-    padding: 6px 10px;
-    border-radius: 8px;
-    background: #FFFFFF;
-    object-fit: contain;
+    gap: 12px 32px;
   }
 
   p {
-    margin: 6px 0;
+    margin: 2px 0;
     color: #E7E5E4;
   }
 
@@ -39,10 +29,14 @@
 
   &__copy {
     grid-column: 1 / -1;
-    padding-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+    padding-top: 8px;
     border-top: 1px solid rgba(231, 229, 228, 0.18);
     color: #A8A29E;
-    font-size: 13px;
+    font-size: 12px;
   }
 }
 
