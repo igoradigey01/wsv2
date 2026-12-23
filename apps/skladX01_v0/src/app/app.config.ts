@@ -1,16 +1,17 @@
-import { provideHttpClient, withXhr } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import {
   ApplicationConfig,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withInMemoryScrolling } from '@angular/router';
 
 import { appRoutes } from './app.routes';
+import { authInterceptor } from './shared/auth.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideHttpClient(withXhr()),
-    provideRouter(appRoutes),
+    provideHttpClient(withXhr(), withInterceptors([authInterceptor])),
+    provideRouter(appRoutes, withInMemoryScrolling({ anchorScrolling: 'enabled' })),
   ],
 };

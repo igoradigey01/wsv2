@@ -10,6 +10,7 @@ import type {
   IPrintDeal,
   IPrintSupplier,
   IReconciliationDocument,
+  IRevisionSheetDocument,
 } from './print.models';
 
 export const MOCK_PRINT_SUPPLIER: IPrintSupplier = {
@@ -223,5 +224,17 @@ export const MOCK_OPERATIONS_REGISTRY: IOperationsRegistryDocument = {
       description: 'Выплата поставщику',
       amount: 10000,
     },
+  ],
+};
+
+export const MOCK_REVISION_SHEET: IRevisionSheetDocument = {
+  kind: 'revision-sheet',
+  code: 'REV-20261218-0001',
+  warehouse: 'Основной',
+  dateStart: '2026-12-18T00:00:00',
+  dateEnd: '2026-12-18T00:00:00',
+  comment: null,
+  rows: [
+    { code: 'НМ-00005', name: 'Винт цинк 4х35', unit: 'кг', accounting: 18.5 },
   ],
 };

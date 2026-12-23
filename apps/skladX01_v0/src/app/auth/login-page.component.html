@@ -1,0 +1,51 @@
+<section class="login-page">
+  <h1>Вход в X-01</h1>
+  <p class="login-page__hint">
+    <strong>X-01</strong> — современное ПО складского учёта и автоматизации
+    производства с интегрированным веб-магазином для прямой работы с клиентами
+    без посредников.
+  </p>
+  <p class="login-page__hint">
+    Вход нужен для работы со складом: клиенты, поставщики, ревизии и остатки
+    доступны ролям «Администратор» и «Кладовщик». Настройки, справочники и
+    пользователи — только администратору. Без входа открыты страница входа и
+    справка.
+  </p>
+
+  <form class="login-page__form" (submit)="submit($event)">
+    <label class="login-page__field">
+      <span>Логин</span>
+      <input
+        type="text"
+        autocomplete="username"
+        [value]="login()"
+        (input)="setLogin($event)"
+      />
+    </label>
+
+    <label class="login-page__field">
+      <span>Пароль</span>
+      <input
+        type="password"
+        autocomplete="current-password"
+        [value]="password()"
+        (input)="setPassword($event)"
+      />
+    </label>
+
+    @if (error()) {
+      <p class="login-page__error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="login-page__actions">
+      <button
+        type="submit"
+        class="login-page__primary"
+        [disabled]="submitting()"
+      >
+        {{ submitting() ? 'Входим…' : 'Войти' }}
+      </button>
+      <a routerLink="/help">← К справке</a>
+    </div>
+  </form>
+</section>

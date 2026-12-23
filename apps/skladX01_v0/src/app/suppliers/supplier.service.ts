@@ -11,6 +11,7 @@ import type {
   IReceiptRowUpdate,
   ISupplier,
   ISupplierApi,
+  ISupplierSave,
   ISupplierDeal,
   ISupplierDealApi,
   ISupplierPayment,
@@ -67,6 +68,20 @@ export interface ICreatedReceiptApi {
   сделкаId: string;
   auditId: number;
   изменялась: boolean;
+}
+
+interface ISupplierSaveApi {
+  название: string;
+  город: string | null;
+  телефон: string | null;
+}
+
+function toSupplierApi(body: ISupplierSave): ISupplierSaveApi {
+  return {
+    название: body.name,
+    город: body.city.trim() || null,
+    телефон: body.phone.trim() || null,
+  };
 }
 
 export function mapSupplier(raw: ISupplierApi): ISupplier {
@@ -173,6 +188,23 @@ export class SupplierService {
   getSupplier(supplierId: number): Observable<ISupplier> {
     return this.http
       .get<ISupplierApi>(`${API}/${supplierId}`)
+      .pipe(map(mapSupplier));
+  }
+
+  /** Создаёт карточку поставщика (POST /api/suppliers). */
+  createSupplier(body: ISupplierSave): Observable<ISupplier> {
+    return this.http
+      .post<ISupplierApi>(API, toSupplierApi(body))
+      .pipe(map(mapSupplier));
+  }
+
+  /** Редактирует карточку поставщика (PUT /api/suppliers/{id}). */
+  updateSupplier(
+    supplierId: number,
+    body: ISupplierSave,
+  ): Observable<ISupplier> {
+    return this.http
+      .put<ISupplierApi>(`${API}/${supplierId}`, toSupplierApi(body))
       .pipe(map(mapSupplier));
   }
 

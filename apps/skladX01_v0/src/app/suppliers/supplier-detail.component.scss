@@ -3,9 +3,27 @@
   font-family: system-ui, sans-serif;
 }
 
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
 .back {
   display: inline-block;
-  margin-bottom: 1rem;
+  color: var(--c-primary);
+  font-size: 0.875rem;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.help-link {
   color: var(--c-primary);
   font-size: 0.875rem;
   text-decoration: none;
@@ -20,10 +38,29 @@
   border: 1px solid var(--c-border);
   border-radius: var(--radius);
 
+  &__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
   h1 {
     margin: 0 0 0.25rem;
     font-size: 1.375rem;
   }
+}
+
+.edit-card-btn {
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--c-primary);
+  color: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
 }
 
 .muted {

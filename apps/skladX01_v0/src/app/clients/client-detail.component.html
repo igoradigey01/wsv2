@@ -1,5 +1,8 @@
 <section class="detail">
-  <a class="back" routerLink="/clients">← К клиентам</a>
+  <div class="top-bar">
+    <a class="back" routerLink="/clients">← К клиентам</a>
+    <a class="help-link" routerLink="/help" fragment="clients">? Справка</a>
+  </div>
 
   @if (loading()) {
     <p class="state">Загрузка…</p>
@@ -13,10 +16,21 @@
   } @else if (client(); as c) {
     <header class="card">
       <div class="card__title">
-        <h1>{{ c.alias }}</h1>
-        <p class="muted">
-          Клиент #{{ c.id }} · {{ c.active ? 'активен' : 'неактивен' }}
-        </p>
+        <div>
+          <h1>{{ c.alias }}</h1>
+          <p class="muted">
+            Клиент #{{ c.id }} · {{ c.active ? 'активен' : 'неактивен' }}
+          </p>
+        </div>
+        @if (canEdit()) {
+          <button
+            type="button"
+            class="edit-card-btn"
+            (click)="openEditDialog()"
+          >
+            Редактировать
+          </button>
+        }
       </div>
 
       <dl class="facts">
@@ -32,6 +46,10 @@
 
       @if (summary(); as s) {
         <dl class="facts">
+          <dt>Отгружено</dt>
+          <dd>{{ s.shipped | number: '1.2-2' }}</dd>
+          <dt>Оплачено</dt>
+          <dd>{{ s.paid | number: '1.2-2' }}</dd>
           <dt>Долг</dt>
           <dd [class.num--negative]="s.debt < 0">
             {{ s.debt | number: '1.2-2' }}
@@ -498,6 +516,16 @@
         [error]="dealError()"
         (submitted)="submitDeal($event)"
         (cancelled)="closeDealDialog()"
+      />
+    }
+
+    @if (editOpen()) {
+      <app-client-form-dialog
+        [initial]="c"
+        [saving]="editSaving()"
+        [error]="editError()"
+        (submitted)="submitEdit($event)"
+        (cancelled)="closeEditDialog()"
       />
     }
   }

@@ -15,6 +15,7 @@ import { PaymentOrderPrintComponent } from '../payment-order-print/payment-order
 import { printDocumentTitle } from '../print.models';
 import { PrintService } from '../print.service';
 import { ReconciliationActPrintComponent } from '../reconciliation-act-print/reconciliation-act-print.component';
+import { RevisionSheetPrintComponent } from '../revision-sheet-print/revision-sheet-print.component';
 
 @Component({
   selector: 'app-print-preview',
@@ -27,6 +28,7 @@ import { ReconciliationActPrintComponent } from '../reconciliation-act-print/rec
     OperationsRegistryPrintComponent,
     PaymentOrderPrintComponent,
     ReconciliationActPrintComponent,
+    RevisionSheetPrintComponent,
   ],
   templateUrl: './print-preview-modal.component.html',
   styleUrl: './print-preview-modal.component.scss',

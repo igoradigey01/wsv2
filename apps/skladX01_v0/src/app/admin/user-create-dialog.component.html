@@ -1,0 +1,117 @@
+<div
+  class="deal-dialog"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="user-create-title"
+  (mousedown)="onBackdrop($event)"
+>
+  <form class="deal-dialog__card" (submit)="submit($event)">
+    <header class="deal-dialog__head">
+      <h2 id="user-create-title">Новый пользователь</h2>
+      <button
+        type="button"
+        class="deal-dialog__close"
+        aria-label="Закрыть"
+        [disabled]="saving()"
+        (click)="cancel()"
+      >
+        ✕
+      </button>
+    </header>
+
+    <label class="deal-field">
+      <span>Логин *</span>
+      <input
+        #loginInput
+        type="text"
+        maxlength="256"
+        autocomplete="off"
+        [value]="login()"
+        (input)="setLogin($event)"
+      />
+    </label>
+
+    <label class="deal-field">
+      <span>ФИО</span>
+      <input
+        type="text"
+        maxlength="200"
+        autocomplete="off"
+        placeholder="Необязательно"
+        [value]="name()"
+        (input)="setName($event)"
+      />
+    </label>
+
+    <label class="deal-field">
+      <span>Email</span>
+      <input
+        type="email"
+        maxlength="256"
+        autocomplete="off"
+        placeholder="Необязательно"
+        [value]="email()"
+        (input)="setEmail($event)"
+      />
+    </label>
+
+    <label class="deal-field">
+      <span>Пароль *</span>
+      <input
+        type="password"
+        autocomplete="new-password"
+        [value]="password()"
+        (input)="setPassword($event)"
+      />
+      <small>Минимум 4 символа.</small>
+    </label>
+
+    <label class="deal-field">
+      <span>Роль *</span>
+      <select [value]="role()" (change)="setRole($event)">
+        @for (item of roles; track item) {
+          <option [value]="item">{{ item }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="deal-field">
+      <span>ID сотрудника</span>
+      <input
+        type="number"
+        min="1"
+        step="1"
+        placeholder="Автоматически"
+        [value]="employeeId()"
+        (input)="setEmployeeId($event)"
+      />
+      <small>
+        Оставьте пустым — карточка сотрудника в HRDB будет создана автоматически.
+      </small>
+    </label>
+
+    @if (localError() || error()) {
+      <p class="deal-dialog__error" role="alert">
+        {{ localError() || error() }}
+      </p>
+    }
+
+    <footer class="deal-dialog__actions">
+      <button
+        type="button"
+        class="deal-btn deal-btn--ghost"
+        [disabled]="saving()"
+        (click)="cancel()"
+      >
+        Отмена
+      </button>
+      <button
+        type="submit"
+        class="deal-btn deal-btn--primary"
+        [disabled]="saving()"
+      >
+        {{ saving() ? 'Создаём…' : 'Создать' }}
+      </button>
+    </footer>
+  </form>
+</div>

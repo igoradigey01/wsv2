@@ -1,0 +1,59 @@
+<section class="counterparty-admin">
+  <header class="counterparty-admin__head">
+    <h1>Доступ к контрагентам</h1>
+    <a class="counterparty-admin__link" routerLink="/help">Справка →</a>
+  </header>
+
+  @if (loading()) {
+    <p class="counterparty-admin__state">Загрузка…</p>
+  } @else {
+    <section class="counterparty-admin__card">
+      <h2>Создание контрагентов кладовщиком</h2>
+      <p class="counterparty-admin__hint">
+        Администратор всегда может создавать и редактировать клиентов и
+        поставщиков. Флаги разрешают кладовщику только создание новых карточек;
+        редактирование существующих карточек доступно только администратору.
+      </p>
+
+      <label class="counterparty-admin__toggle">
+        <input
+          type="checkbox"
+          [checked]="allowSuppliers()"
+          (change)="setAllowSuppliers($event)"
+        />
+        <span>Разрешить кладовщику создавать поставщиков</span>
+      </label>
+
+      <label class="counterparty-admin__toggle">
+        <input
+          type="checkbox"
+          [checked]="allowClients()"
+          (change)="setAllowClients($event)"
+        />
+        <span>Разрешить кладовщику создавать клиентов</span>
+      </label>
+
+      @if (error()) {
+        <p class="counterparty-admin__error" role="alert">
+          {{ error() }}
+          @if (!saving()) {
+            <button type="button" (click)="retry()">Повторить</button>
+          }
+        </p>
+      }
+
+      @if (saved()) {
+        <p class="counterparty-admin__ok" role="status">Настройки сохранены.</p>
+      }
+
+      <button
+        type="button"
+        class="counterparty-admin__primary"
+        [disabled]="saving()"
+        (click)="save()"
+      >
+        {{ saving() ? 'Сохраняем…' : 'Сохранить' }}
+      </button>
+    </section>
+  }
+</section>

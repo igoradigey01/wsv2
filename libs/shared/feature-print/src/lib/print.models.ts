@@ -179,7 +179,27 @@ export interface IClientOperationsRegistryDocument {
   operations: IClientRegistryOperation[];
 }
 
+/** Строка печатной ведомости ревизии (факт и примечание заполняются ручкой). */
+export interface IRevisionSheetRow {
+  code: string | null;
+  name: string;
+  unit: string;
+  accounting: number;
+}
+
+/** Ведомость ревизии для сверки на бумаге. */
+export interface IRevisionSheetDocument {
+  kind: 'revision-sheet';
+  code: string;
+  warehouse: string;
+  dateStart: string;
+  dateEnd: string;
+  comment: string | null;
+  rows: IRevisionSheetRow[];
+}
+
 export type PrintDocument =
+  | IRevisionSheetDocument
   | IGoodsReceiptDocument
   | IPaymentOrderDocument
   | IReconciliationDocument
@@ -218,5 +238,7 @@ export function printDocumentTitle(document: PrintDocument): string {
       return 'Акт сверки с клиентом';
     case 'client-operations-registry':
       return 'Реестр операций';
+    case 'revision-sheet':
+      return 'Ведомость ревизии';
   }
 }

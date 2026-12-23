@@ -1,8 +1,8 @@
 <header class="shop-header">
   <div class="shop-header__inner">
-    <a class="shop-header__brand" routerLink="/">
+    <a class="shop-header__brand" routerLink="/" [attr.aria-label]="companyName">
       <img class="shop-header__logo" [src]="logoUrl" [alt]="companyName" />
-      <span class="shop-header__name">{{ companyName }}</span>
+      <span class="visually-hidden">{{ companyName }}</span>
     </a>
 
     <nav class="shop-header__nav" aria-label="Основная навигация">

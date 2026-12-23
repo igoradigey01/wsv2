@@ -1,0 +1,133 @@
+<section class="revisions-page">
+  <div class="page-head">
+    <h1>Ревизии</h1>
+    <div class="page-head__actions">
+      <a class="help-link" routerLink="/help" fragment="revisions">? Справка</a>
+      <button type="button" class="action" (click)="openCreate()">
+        Новая ревизия
+      </button>
+    </div>
+  </div>
+
+  <div class="filters">
+    <label>
+      <span>Склад</span>
+      <select [value]="warehouseFilter ?? ''" (change)="onWarehouseFilter($event)">
+        <option value="">Все склады</option>
+        @for (warehouse of warehouses(); track warehouse.id) {
+          <option [value]="warehouse.id">{{ warehouse.name }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      <span>Статус</span>
+      <select [value]="statusFilter ?? ''" (change)="onStatusFilter($event)">
+        <option value="">Все статусы</option>
+        <option value="1">Черновик</option>
+        <option value="2">В работе</option>
+        <option value="3">Завершена</option>
+        <option value="4">Отменена</option>
+      </select>
+    </label>
+  </div>
+
+  @if (creating()) {
+    <section class="card create-card">
+      <h2>Новая ревизия</h2>
+      <p class="hint">
+        Будет создан отдельный документ на каждый выбранный склад. Ведомость
+        заполнится позициями с ненулевым остатком на дату окончания.
+      </p>
+
+      <fieldset class="warehouses">
+        <legend>Склады</legend>
+        @for (warehouse of warehouses(); track warehouse.id) {
+          <label class="checkbox">
+            <input
+              type="checkbox"
+              [checked]="isWarehouseSelected(warehouse.id)"
+              (change)="toggleWarehouse(warehouse.id, $event)"
+            />
+            <span>{{ warehouse.name }}</span>
+          </label>
+        }
+      </fieldset>
+
+      <div class="fields">
+        <label>
+          <span>Дата окончания</span>
+          <input type="date" name="dateEnd" [(ngModel)]="dateEnd" />
+        </label>
+        <label class="field--wide">
+          <span>Комментарий</span>
+          <input
+            type="text"
+            name="comment"
+            maxlength="1000"
+            [(ngModel)]="comment"
+            placeholder="Например: плановая ревизия"
+          />
+        </label>
+      </div>
+
+      @if (createError()) {
+        <p class="state state--error">{{ createError() }}</p>
+      }
+
+      <div class="actions">
+        <button
+          type="button"
+          class="action"
+          [disabled]="saving()"
+          (click)="submitCreate()"
+        >
+          {{ saving() ? 'Создаём…' : 'Создать' }}
+        </button>
+        <button type="button" class="action action--ghost" (click)="cancelCreate()">
+          Отмена
+        </button>
+      </div>
+    </section>
+  }
+
+  @if (loading()) {
+    <p class="state">Загрузка…</p>
+  } @else if (error()) {
+    <p class="state state--error">
+      {{ error() }}
+      <button type="button" (click)="load()">Повторить</button>
+    </p>
+  } @else if (revisions().length === 0) {
+    <p class="state">Ревизий пока нет.</p>
+  } @else {
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>Код</th>
+          <th>Склад</th>
+          <th>Период</th>
+          <th>Статус</th>
+          <th class="num">Позиций</th>
+          <th class="num">Расхождений</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (revision of revisions(); track revision.code) {
+          <tr
+            role="button"
+            tabindex="0"
+            (click)="open(revision)"
+            (keyup.enter)="open(revision)"
+          >
+            <td>{{ revision.code }}</td>
+            <td>{{ revision.warehouse }}</td>
+            <td>{{ formatDay(revision.dateStart) }} — {{ formatDay(revision.dateEnd) }}</td>
+            <td>{{ statusLabel(revision.status) }}</td>
+            <td class="num">{{ revision.linesCount }}</td>
+            <td class="num">{{ revision.nonZeroLines }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

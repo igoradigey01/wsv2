@@ -1,6 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RESPONSE_INIT } from '@angular/core';
+import { ChangeDetectionStrategy, Component, RESPONSE_INIT, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+
+import { SeoProfileService } from '../core/seo-profile.service';
+import { notFoundTitle } from '../core/seo-templates';
+import { SeoService } from '../core/seo.service';
 
 @Component({
   selector: 'wsv2-not-found',
@@ -20,13 +23,24 @@ import { RouterLink } from '@angular/router';
     }
 
     a {
-      color: #8c2b5e;
+      color: #D97706;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotFoundComponent {
+  private readonly seo = inject(SeoService);
+  private readonly seoProfile = inject(SeoProfileService);
+
   constructor() {
+    const profile = this.seoProfile.profile();
+
+    this.seo.set({
+      title: notFoundTitle(profile),
+      description: `${profile.brandName}: запрошенная страница не найдена.`,
+      robots: 'noindex, nofollow',
+    });
+
     // При серверном рендеринге отдаём честный HTTP 404, иначе поисковики
     // индексируют «мягкие» 404 (200 + страница об ошибке).
     const responseInit = inject(RESPONSE_INIT, { optional: true });

@@ -1,20 +1,43 @@
 <nav class="nav">
-  <a routerLink="/clients">Клиенты</a>
-  <a routerLink="/suppliers">Поставщики</a>
+  @if (auth.user()) {
+    <a routerLink="/clients">Клиенты</a>
+    <a routerLink="/suppliers">Поставщики</a>
+    <a routerLink="/revisions">Ревизии</a>
+    <a routerLink="/stock">Остатки</a>
+  }
   <a routerLink="/help">Справка</a>
-  
-  <details class="nav__menu" #adminMenu>
-    <summary>Админ</summary>
-    <div class="nav__submenu">
-      <a routerLink="/admin/card" (click)="adminMenu.open = false">Номенклатура</a>
-      <a routerLink="/admin/types" (click)="adminMenu.open = false">Тип</a>
-      <a routerLink="/admin/groups" (click)="adminMenu.open = false">Группа</a>
-      <a routerLink="/admin/kinds" (click)="adminMenu.open = false">Вид номенклатуры</a>
-      <a routerLink="/admin/web-categories" (click)="adminMenu.open = false">Категории сайта</a>
-      <a routerLink="/admin/llm" (click)="adminMenu.open = false">LLM</a>
-      <a routerLink="/admin/voice" (click)="adminMenu.open = false">Голосовой ввод</a>
-    </div>
-  </details>
+
+  @if (auth.isAdmin()) {
+    <details class="nav__menu" #adminMenu>
+      <summary>Админ</summary>
+      <div class="nav__submenu">
+        <a routerLink="/admin/card" (click)="adminMenu.open = false">Номенклатура</a>
+        <a routerLink="/admin/types" (click)="adminMenu.open = false">Тип</a>
+        <a routerLink="/admin/groups" (click)="adminMenu.open = false">Группа</a>
+        <a routerLink="/admin/kinds" (click)="adminMenu.open = false">Вид номенклатуры</a>
+        <a routerLink="/admin/web-categories" (click)="adminMenu.open = false">Категории сайта</a>
+        <a routerLink="/admin/llm" (click)="adminMenu.open = false">LLM</a>
+        <a routerLink="/admin/voice" (click)="adminMenu.open = false">Голосовой ввод</a>
+        <a routerLink="/admin/counterparties" (click)="adminMenu.open = false">
+          Контрагенты
+        </a>
+        <a routerLink="/admin/users" (click)="adminMenu.open = false">
+          Пользователи
+        </a>
+      </div>
+    </details>
+  }
+
+  <span class="nav__auth">
+    @if (auth.user(); as user) {
+      <span class="nav__user">{{ user.name }}</span>
+      <button type="button" class="nav__logout" (click)="logout()">
+        Выйти
+      </button>
+    } @else {
+      <a routerLink="/login">Войти</a>
+    }
+  </span>
 
   <app-llm-status-indicator />
 </nav>

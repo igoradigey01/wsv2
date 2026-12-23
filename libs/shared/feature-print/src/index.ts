@@ -13,3 +13,4 @@ export * from './lib/print.models';
 export * from './lib/print.service';
 export * from './lib/print.fixtures';
 export * from './lib/reconciliation-act-print/reconciliation-act-print.component';
+export * from './lib/revision-sheet-print/revision-sheet-print.component';

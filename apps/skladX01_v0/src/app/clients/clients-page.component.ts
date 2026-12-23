@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   OnInit,
   signal,
@@ -9,18 +10,22 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 
 import { ClientService } from './client.service';
+import { ClientFormDialogComponent } from './client-form-dialog.component';
 import type {
   ClientSortKey,
   IClient,
+  IClientSave,
   SortDirection,
 } from './client.models';
 import type { IClientCandidate } from './client.service';
+import { CounterpartyAccessService } from '../shared/counterparty-access.service';
+import { apiErrorMessage } from '../shared/api-error';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
 @Component({
   selector: 'app-clients-page',
-  imports: [FormsModule, RouterModule],
+  imports: [FormsModule, RouterModule, ClientFormDialogComponent],
   templateUrl: './clients-page.component.html',
   styleUrl: './clients-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,10 +33,18 @@ const SEARCH_DEBOUNCE_MS = 300;
 export class ClientsPageComponent implements OnInit {
   private readonly clientService = inject(ClientService);
   private readonly router = inject(Router);
+  private readonly access = inject(CounterpartyAccessService);
 
   readonly clients = signal<IClient[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+
+  readonly canCreate = computed(
+    () => this.access.permissions().canCreateClients,
+  );
+  readonly formOpen = signal(false);
+  readonly formSaving = signal(false);
+  readonly formError = signal<string | null>(null);
 
   readonly sortKey = signal<ClientSortKey>('alias');
   readonly dir = signal<SortDirection>('asc');
@@ -48,7 +61,45 @@ export class ClientsPageComponent implements OnInit {
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
+    this.access.ensureLoaded();
     this.load();
+  }
+
+  openCreateDialog(): void {
+    this.formError.set(null);
+    this.formOpen.set(true);
+  }
+
+  closeCreateDialog(): void {
+    if (this.formSaving()) {
+      return;
+    }
+
+    this.formOpen.set(false);
+    this.formError.set(null);
+  }
+
+  submitCreate(payload: IClientSave): void {
+    if (this.formSaving()) {
+      return;
+    }
+
+    this.formSaving.set(true);
+    this.formError.set(null);
+
+    this.clientService.createClient(payload).subscribe({
+      next: (created) => {
+        this.formSaving.set(false);
+        this.formOpen.set(false);
+        void this.router.navigate(['/clients', created.id]);
+      },
+      error: (error: unknown) => {
+        this.formSaving.set(false);
+        this.formError.set(
+          apiErrorMessage(error, 'Не удалось создать клиента. Проверьте SkladApi.'),
+        );
+      },
+    });
   }
 
   setVoiceText(event: Event): void {

@@ -1,5 +1,8 @@
 <section class="payment">
-  <a class="back" [routerLink]="['/clients', clientId()]">← К клиенту</a>
+  <div class="top-bar">
+    <a class="back" [routerLink]="['/clients', clientId()]">← К клиенту</a>
+    <a class="help-link" routerLink="/help" fragment="clients">? Справка</a>
+  </div>
 
   @if (loading()) {
     <p class="state">Загрузка…</p>

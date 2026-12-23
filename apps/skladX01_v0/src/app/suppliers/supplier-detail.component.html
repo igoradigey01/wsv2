@@ -1,5 +1,8 @@
 <section class="detail">
-  <a class="back" routerLink="/suppliers">← К поставщикам</a>
+  <div class="top-bar">
+    <a class="back" routerLink="/suppliers">← К поставщикам</a>
+    <a class="help-link" routerLink="/help" fragment="suppliers">? Справка</a>
+  </div>
 
   @if (loading()) {
     <p class="state">Загрузка…</p>
@@ -13,8 +16,19 @@
   } @else if (supplier(); as s) {
     <header class="card">
       <div class="card__title">
-        <h1>{{ s.name }}</h1>
-        <p class="muted">Поставщик #{{ s.id }}</p>
+        <div>
+          <h1>{{ s.name }}</h1>
+          <p class="muted">Поставщик #{{ s.id }}</p>
+        </div>
+        @if (canEdit()) {
+          <button
+            type="button"
+            class="edit-card-btn"
+            (click)="openEditDialog()"
+          >
+            Редактировать
+          </button>
+        }
       </div>
 
       <dl class="facts">
@@ -496,6 +510,16 @@
         [error]="dealError()"
         (submitted)="submitDeal($event)"
         (cancelled)="closeDealDialog()"
+      />
+    }
+
+    @if (editOpen()) {
+      <app-supplier-form-dialog
+        [initial]="s"
+        [saving]="editSaving()"
+        [error]="editError()"
+        (submitted)="submitEdit($event)"
+        (cancelled)="closeEditDialog()"
       />
     }
   }

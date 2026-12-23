@@ -74,6 +74,16 @@ export interface IClient {
   active: boolean;
 }
 
+/** Тело POST/PUT карточки клиента в терминах UI. */
+export interface IClientSave {
+  alias: string;
+  fullName: string;
+  phone: string;
+  city: string;
+  creditLimit: number;
+  active: boolean;
+}
+
 export interface IMark {
   id: string;
   number: string;

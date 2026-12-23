@@ -1,0 +1,127 @@
+<section class="users-admin">
+  <header class="users-admin__head">
+    <h1>Пользователи</h1>
+    <div class="users-admin__actions">
+      <button
+        type="button"
+        class="users-admin__primary"
+        (click)="openCreateDialog()"
+      >
+        Новый пользователь
+      </button>
+      <a class="users-admin__link" routerLink="/help" fragment="users">
+        ? Справка
+      </a>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <p class="users-admin__state">Загрузка…</p>
+  } @else if (error()) {
+    <p class="users-admin__state users-admin__state--error">
+      {{ error() }}
+      <button type="button" class="users-admin__retry" (click)="retry()">
+        Повторить
+      </button>
+    </p>
+  } @else {
+    @if (actionError()) {
+      <p class="users-admin__error" role="alert">{{ actionError() }}</p>
+    }
+
+    @if (users().length === 0) {
+      <p class="users-admin__state">Пользователи пока не созданы.</p>
+    } @else {
+      <div class="users-admin__table-wrap">
+        <table class="users-admin__table">
+          <thead>
+            <tr>
+              <th>Логин</th>
+              <th>ФИО</th>
+              <th>Email</th>
+              <th>Роль</th>
+              <th>Статус</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of users(); track user.id) {
+              <tr>
+                <td>
+                  <strong>{{ user.login }}</strong>
+                  @if (isSelf(user)) {
+                    <span class="users-admin__muted"> (вы)</span>
+                  }
+                </td>
+                <td>{{ user.name || '—' }}</td>
+                <td>{{ user.email || '—' }}</td>
+                <td>
+                  <div class="users-admin__role-switch" role="group" aria-label="Роль">
+                    @for (role of roles; track role) {
+                      <button
+                        type="button"
+                        class="users-admin__role-btn"
+                        [class.users-admin__role-btn--active]="user.roles.includes(role)"
+                        [attr.aria-pressed]="user.roles.includes(role)"
+                        [disabled]="
+                          rowSavingId() === user.id ||
+                          user.roles.includes(role) ||
+                          isRoleLocked(user, role)
+                        "
+                        (click)="changeRole(user, role)"
+                      >
+                        {{ role === 'Администратор' ? 'Админ' : 'Кладовщик' }}
+                      </button>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <label class="users-admin__switch">
+                    <input
+                      type="checkbox"
+                      [checked]="!user.blocked"
+                      [disabled]="rowSavingId() === user.id || isSelf(user)"
+                      [attr.aria-label]="'Активен: ' + user.login"
+                      (change)="changeStatus(user, $event)"
+                    />
+                    <span>
+                      {{ user.blocked ? 'Заблокирован' : 'Активен' }}
+                    </span>
+                  </label>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="users-admin__reset"
+                    (click)="openResetDialog(user)"
+                  >
+                    Сбросить пароль
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+
+  @if (createOpen()) {
+    <app-user-create-dialog
+      [saving]="createSaving()"
+      [error]="createError()"
+      (submitted)="submitCreate($event)"
+      (cancelled)="closeCreateDialog()"
+    />
+  }
+
+  @if (resetTarget(); as target) {
+    <app-user-reset-password-dialog
+      [userName]="target.login"
+      [saving]="resetSaving()"
+      [error]="resetError()"
+      (submitted)="submitReset($event)"
+      (cancelled)="closeResetDialog()"
+    />
+  }
+</section>

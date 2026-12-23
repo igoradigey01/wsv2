@@ -1,5 +1,19 @@
 <section class="clients-page">
-  <h1>Клиенты</h1>
+  <div class="page-head">
+    <h1>Клиенты</h1>
+    <div class="page-head__actions">
+      @if (canCreate()) {
+        <button
+          type="button"
+          class="create-btn"
+          (click)="openCreateDialog()"
+        >
+          Новый клиент
+        </button>
+      }
+      <a class="help-link" routerLink="/help" fragment="clients">? Справка</a>
+    </div>
+  </div>
 
   <section class="search-panel">
     <label class="search-panel__toggle">
@@ -123,5 +137,14 @@
         }
       </tbody>
     </table>
+  }
+
+  @if (formOpen()) {
+    <app-client-form-dialog
+      [saving]="formSaving()"
+      [error]="formError()"
+      (submitted)="submitCreate($event)"
+      (cancelled)="closeCreateDialog()"
+    />
   }
 </section>

@@ -10,6 +10,7 @@ import {
   MOCK_OPERATIONS_REGISTRY,
   MOCK_PAYMENT_ORDER,
   MOCK_RECONCILIATION,
+  MOCK_REVISION_SHEET,
 } from '../print.fixtures';
 import { PrintService } from '../print.service';
 import { PrintPreviewModalComponent } from './print-preview-modal.component';
@@ -85,6 +86,11 @@ describe('PrintPreviewModalComponent', () => {
       fixture.nativeElement.querySelector(
         'app-client-operations-registry-print',
       ),
+    ).not.toBeNull();
+
+    render(MOCK_REVISION_SHEET);
+    expect(
+      fixture.nativeElement.querySelector('app-revision-sheet-print'),
     ).not.toBeNull();
   });
 

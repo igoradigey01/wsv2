@@ -2,9 +2,9 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--header-background, #fff);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+  background: var(--header-background, #FFFFFF);
+  border-bottom: 1px solid var(--border-color, #E7E5E4);
+  box-shadow: 0 2px 12px rgba(28, 25, 23, 0.05);
 
   &__inner {
     max-width: 1200px;
@@ -25,15 +25,10 @@
   }
 
   &__logo {
-    width: 44px;
+    width: auto;
     height: 44px;
+    max-width: 170px;
     object-fit: contain;
-  }
-
-  &__name {
-    font-size: 18px;
-    font-weight: 700;
-    white-space: nowrap;
   }
 
   &__nav a {
@@ -42,7 +37,7 @@
     font-weight: 600;
 
     &:hover {
-      color: var(--primary-color, #8c2b5e);
+      color: var(--primary-color, #D97706);
     }
   }
 
@@ -54,19 +49,32 @@
       flex: 1;
       min-width: 0;
       padding: 9px 12px;
-      border: 1px solid #d8d8d8;
+      border: 1px solid var(--border-strong, #D6D3D1);
       border-radius: 8px;
+      background: var(--surface, #FFFFFF);
+      color: var(--text-color, #1C1917);
       font: inherit;
+
+      &:focus {
+        outline: none;
+        border-color: var(--primary-color, #D97706);
+        box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15);
+      }
     }
 
     button {
       padding: 9px 16px;
       border: 0;
       border-radius: 8px;
-      background: var(--primary-color, #8c2b5e);
-      color: #fff;
+      background: var(--primary-color, #D97706);
+      color: var(--primary-text, #FFFFFF);
       font: inherit;
       cursor: pointer;
+      transition: background-color 0.15s ease;
+
+      &:hover {
+        background: var(--primary-dark, #B45309);
+      }
     }
   }
 
@@ -89,11 +97,18 @@
     align-items: center;
     gap: 6px;
     padding: 8px 12px;
+    border: 1px solid var(--secondary-border, #FDE68A);
     border-radius: 8px;
-    background: rgba(140, 43, 94, 0.08);
-    color: var(--primary-color, #8c2b5e);
+    background: var(--secondary-background, #FEF3C7);
+    color: var(--secondary-text, #1C1917);
     text-decoration: none;
     font-weight: 600;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+      background: #FDE68A;
+      color: var(--secondary-text, #1C1917);
+    }
   }
 
   &__badge {
@@ -101,8 +116,8 @@
     height: 20px;
     padding: 0 5px;
     border-radius: 999px;
-    background: var(--primary-color, #8c2b5e);
-    color: #fff;
+    background: var(--primary-color, #D97706);
+    color: var(--primary-text, #FFFFFF);
     font-size: 12px;
     line-height: 20px;
     text-align: center;

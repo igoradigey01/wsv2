@@ -7,6 +7,7 @@ import type {
   ClientSortKey,
   IClient,
   IClientApi,
+  IClientSave,
   IClientSummary,
   IClientSummaryApi,
   IInvoiceRow,
@@ -54,6 +55,26 @@ export interface IClientQuery {
   q?: string;
   sort: ClientSortKey;
   dir: SortDirection;
+}
+
+interface IClientSaveApi {
+  псевдоним: string;
+  фио: string;
+  телефон: string;
+  город: string;
+  пределКредита: number;
+  активен: boolean;
+}
+
+function toClientApi(body: IClientSave): IClientSaveApi {
+  return {
+    псевдоним: body.alias,
+    фио: body.fullName,
+    телефон: body.phone,
+    город: body.city,
+    пределКредита: body.creditLimit,
+    активен: body.active,
+  };
 }
 
 export function mapClient(raw: IClientApi): IClient {
@@ -162,6 +183,20 @@ export class ClientService {
   getClient(clientId: number): Observable<IClient> {
     return this.http
       .get<IClientApi>(`${API}/${clientId}`)
+      .pipe(map(mapClient));
+  }
+
+  /** Создаёт карточку клиента (POST /api/clients). */
+  createClient(body: IClientSave): Observable<IClient> {
+    return this.http
+      .post<IClientApi>(API, toClientApi(body))
+      .pipe(map(mapClient));
+  }
+
+  /** Редактирует карточку клиента (PUT /api/clients/{id}). */
+  updateClient(clientId: number, body: IClientSave): Observable<IClient> {
+    return this.http
+      .put<IClientApi>(`${API}/${clientId}`, toClientApi(body))
       .pipe(map(mapClient));
   }
 

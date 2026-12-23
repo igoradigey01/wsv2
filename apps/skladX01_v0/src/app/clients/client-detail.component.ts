@@ -25,13 +25,16 @@ import {
 } from 'rxjs/operators';
 
 import { ClientService } from './client.service';
+import { ClientFormDialogComponent } from './client-form-dialog.component';
 import type {
   IClient,
+  IClientSave,
   IClientSummary,
   IMark,
   IPayment,
   IShippedGood,
 } from './client.models';
+import { CounterpartyAccessService } from '../shared/counterparty-access.service';
 import {
   paymentMethodLabel,
   toCashReceiptDocument,
@@ -92,6 +95,7 @@ function statusOf(error: unknown): number | null {
     PrintIconComponent,
     EditIconComponent,
     DealCreateDialogComponent,
+    ClientFormDialogComponent,
   ],
   templateUrl: './client-detail.component.html',
   styleUrl: './client-detail.component.scss',
@@ -104,6 +108,7 @@ export class ClientDetailComponent implements OnInit {
   private readonly breakpoints = inject(BreakpointObserver);
   private readonly printService = inject(PrintService);
   private readonly toast = inject(ToastService);
+  private readonly access = inject(CounterpartyAccessService);
 
   /** Узкий экран: блоки «Отпущенный товар» и «Принятые деньги» идут вкладками. */
   readonly isNarrow = toSignal(
@@ -121,6 +126,13 @@ export class ClientDetailComponent implements OnInit {
   readonly dealDialogOpen = signal(false);
   readonly dealSaving = signal(false);
   readonly dealError = signal<string | null>(null);
+
+  readonly canEdit = computed(
+    () => this.access.permissions().canEditClients,
+  );
+  readonly editOpen = signal(false);
+  readonly editSaving = signal(false);
+  readonly editError = signal<string | null>(null);
 
   readonly products = signal<IShippedGood[]>([]);
   readonly payments = signal<IPayment[]>([]);
@@ -338,6 +350,8 @@ export class ClientDetailComponent implements OnInit {
   private paymentsSub: Subscription | null = null;
 
   ngOnInit(): void {
+    this.access.ensureLoaded();
+
     this.route.paramMap
       .pipe(
         map((params) => Number(params.get('id'))),
@@ -378,6 +392,51 @@ export class ClientDetailComponent implements OnInit {
 
     this.dealDialogOpen.set(false);
     this.dealError.set(null);
+  }
+
+  openEditDialog(): void {
+    if (!this.canEdit()) {
+      return;
+    }
+
+    this.editError.set(null);
+    this.editOpen.set(true);
+  }
+
+  closeEditDialog(): void {
+    if (this.editSaving()) {
+      return;
+    }
+
+    this.editOpen.set(false);
+    this.editError.set(null);
+  }
+
+  submitEdit(payload: IClientSave): void {
+    if (this.currentId === null || this.editSaving()) {
+      return;
+    }
+
+    this.editSaving.set(true);
+    this.editError.set(null);
+
+    this.clientService
+      .updateClient(this.currentId, payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (client) => {
+          this.editSaving.set(false);
+          this.editOpen.set(false);
+          this.client.set(client);
+          this.toast.show('Карточка клиента сохранена.');
+        },
+        error: (error: unknown) => {
+          this.editSaving.set(false);
+          this.editError.set(
+            apiErrorMessage(error, 'Не удалось сохранить клиента.'),
+          );
+        },
+      });
   }
 
   submitDeal(payload: IDealCreatePayload): void {

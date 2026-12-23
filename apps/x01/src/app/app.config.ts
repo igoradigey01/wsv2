@@ -15,12 +15,14 @@ import { tap } from 'rxjs/operators';
 
 import { environment } from '../environments/environment';
 import { appRoutes } from './app.routes';
+import { SeoProfileService } from './core/seo-profile.service';
 import { ssrUrlInterceptor } from './core/ssr-url.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     // withFetch: XHR в Node нет, SSR и извлечение маршрутов работают только через fetch
     provideHttpClient(withFetch(), withInterceptors([ssrUrlInterceptor])),
+    provideAppInitializer(() => inject(SeoProfileService).ensureLoaded()),
     provideAppInitializer(() => {
       const environmentService = inject(EnvironmentService);
       const http = inject(HttpClient);

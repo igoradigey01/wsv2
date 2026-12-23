@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   OnInit,
   signal,
@@ -9,17 +10,21 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 
 import { SupplierService } from './supplier.service';
+import { SupplierFormDialogComponent } from './supplier-form-dialog.component';
 import type {
   ISupplier,
+  ISupplierSave,
   SortDirection,
   SupplierSortKey,
 } from './supplier.models';
+import { CounterpartyAccessService } from '../shared/counterparty-access.service';
+import { apiErrorMessage } from '../shared/api-error';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
 @Component({
   selector: 'app-suppliers-page',
-  imports: [FormsModule, RouterModule],
+  imports: [FormsModule, RouterModule, SupplierFormDialogComponent],
   templateUrl: './suppliers-page.component.html',
   styleUrl: './suppliers-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,10 +32,18 @@ const SEARCH_DEBOUNCE_MS = 300;
 export class SuppliersPageComponent implements OnInit {
   private readonly supplierService = inject(SupplierService);
   private readonly router = inject(Router);
+  private readonly access = inject(CounterpartyAccessService);
 
   readonly suppliers = signal<ISupplier[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+
+  readonly canCreate = computed(
+    () => this.access.permissions().canCreateSuppliers,
+  );
+  readonly formOpen = signal(false);
+  readonly formSaving = signal(false);
+  readonly formError = signal<string | null>(null);
 
   readonly sortKey = signal<SupplierSortKey>('name');
   readonly dir = signal<SortDirection>('asc');
@@ -40,7 +53,48 @@ export class SuppliersPageComponent implements OnInit {
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
+    this.access.ensureLoaded();
     this.load();
+  }
+
+  openCreateDialog(): void {
+    this.formError.set(null);
+    this.formOpen.set(true);
+  }
+
+  closeCreateDialog(): void {
+    if (this.formSaving()) {
+      return;
+    }
+
+    this.formOpen.set(false);
+    this.formError.set(null);
+  }
+
+  submitCreate(payload: ISupplierSave): void {
+    if (this.formSaving()) {
+      return;
+    }
+
+    this.formSaving.set(true);
+    this.formError.set(null);
+
+    this.supplierService.createSupplier(payload).subscribe({
+      next: (created) => {
+        this.formSaving.set(false);
+        this.formOpen.set(false);
+        void this.router.navigate(['/suppliers', created.id]);
+      },
+      error: (error: unknown) => {
+        this.formSaving.set(false);
+        this.formError.set(
+          apiErrorMessage(
+            error,
+            'Не удалось создать поставщика. Проверьте SkladApi.',
+          ),
+        );
+      },
+    });
   }
 
   onSearchChange(): void {

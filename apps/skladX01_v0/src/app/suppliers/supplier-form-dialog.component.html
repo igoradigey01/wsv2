@@ -1,0 +1,90 @@
+<div
+  class="deal-dialog"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="supplier-form-title"
+  (mousedown)="onBackdrop($event)"
+>
+  <form class="deal-dialog__card" (submit)="submit($event)">
+    <header class="deal-dialog__head">
+      <h2 id="supplier-form-title">
+        {{ isEdit ? 'Редактировать поставщика' : 'Новый поставщик' }}
+      </h2>
+      <button
+        type="button"
+        class="deal-dialog__close"
+        aria-label="Закрыть"
+        [disabled]="saving()"
+        (click)="cancel()"
+      >
+        ✕
+      </button>
+    </header>
+
+    <label class="deal-field">
+      <span>Название *</span>
+      <input
+        #nameInput
+        type="text"
+        maxlength="100"
+        autocomplete="off"
+        [value]="name()"
+        (input)="setName($event)"
+      />
+    </label>
+
+    <label class="deal-field">
+      <span>Город</span>
+      <input
+        type="text"
+        maxlength="100"
+        autocomplete="off"
+        [value]="city()"
+        (input)="setCity($event)"
+      />
+    </label>
+
+    <label class="deal-field">
+      <span>Телефон</span>
+      <input
+        type="text"
+        maxlength="36"
+        autocomplete="off"
+        [value]="phone()"
+        (input)="setPhone($event)"
+      />
+    </label>
+
+    @if (localError() || error()) {
+      <p class="deal-dialog__error" role="alert">
+        {{ localError() || error() }}
+      </p>
+    }
+
+    <footer class="deal-dialog__actions">
+      <button
+        type="button"
+        class="deal-btn deal-btn--ghost"
+        [disabled]="saving()"
+        (click)="cancel()"
+      >
+        Отмена
+      </button>
+      <button
+        type="submit"
+        class="deal-btn deal-btn--primary"
+        [disabled]="saving()"
+      >
+        {{
+          saving()
+            ? isEdit
+              ? 'Сохраняем…'
+              : 'Создаём…'
+            : isEdit
+              ? 'Сохранить'
+              : 'Создать'
+        }}
+      </button>
+    </footer>
+  </form>
+</div>

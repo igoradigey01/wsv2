@@ -15,13 +15,21 @@ import { of } from 'rxjs';
 import { PrintService } from '@wsv2/shared-feature-print';
 
 import { ClientDetailComponent } from './client-detail.component';
+import { ClientFormDialogComponent } from './client-form-dialog.component';
 import { DealCreateDialogComponent } from '../shared/deal-create-dialog.component';
 
 describe('ClientDetailComponent', () => {
   let fixture: ComponentFixture<ClientDetailComponent>;
   let httpMock: HttpTestingController;
 
-  function setup(clientId: string, narrow = false): void {
+  function setup(
+    clientId: string,
+    narrow = false,
+    permissions: Record<string, boolean> = {
+      администратор: true,
+      можноРедактироватьКлиентов: true,
+    },
+  ): void {
     TestBed.configureTestingModule({
       imports: [ClientDetailComponent],
       providers: [
@@ -41,6 +49,8 @@ describe('ClientDetailComponent', () => {
 
     fixture = TestBed.createComponent(ClientDetailComponent);
     httpMock = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    httpMock.expectOne('/api/counterparties/permissions').flush(permissions);
     fixture.detectChanges();
   }
 
@@ -113,6 +123,10 @@ describe('ClientDetailComponent', () => {
     expect(text).toContain('R-000002');
     expect(text).toContain('23.10.2023');
     expect(text).toContain('Итого:');
+    expect(text).toContain('Отгружено');
+    expect(text).toContain('Оплачено');
+    expect(text).toContain('500.00');
+    expect(text).toContain('300.00');
   });
 
   it('фильтрует товары и деньги по дате «начиная»', () => {
@@ -808,5 +822,64 @@ describe('ClientDetailComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.editing()).toBeNull();
+  });
+
+  it('администратор редактирует карточку клиента через PUT', () => {
+    setup('7');
+    flushBase();
+
+    const button = fixture.nativeElement.querySelector(
+      '.edit-card-btn',
+    ) as HTMLButtonElement;
+    expect(button).not.toBeNull();
+    button.click();
+    fixture.detectChanges();
+
+    const dialog = fixture.debugElement
+      .query(By.directive(ClientFormDialogComponent))
+      .componentInstance as ClientFormDialogComponent;
+    dialog.submitted.emit({
+      alias: 'Новый псевдоним',
+      fullName: 'Иванов Иван',
+      phone: '123',
+      city: 'Туапсе',
+      creditLimit: 1000,
+      active: true,
+    });
+    fixture.detectChanges();
+
+    const request = httpMock.expectOne({ url: '/api/clients/7', method: 'PUT' });
+    expect(request.request.body).toEqual({
+      псевдоним: 'Новый псевдоним',
+      фио: 'Иванов Иван',
+      телефон: '123',
+      город: 'Туапсе',
+      пределКредита: 1000,
+      активен: true,
+    });
+    request.flush({
+      id: 7,
+      псевдоним: 'Новый псевдоним',
+      фио: 'Иванов Иван',
+      телефон: '123',
+      город: 'Туапсе',
+      пределКредита: 1000,
+      активен: true,
+    });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.editOpen()).toBe(false);
+    expect(fixture.componentInstance.client()?.alias).toBe('Новый псевдоним');
+    expect(fixture.nativeElement.textContent).toContain('Новый псевдоним');
+  });
+
+  it('скрывает кнопку редактирования без права', () => {
+    setup('7', false, {
+      администратор: false,
+      можноРедактироватьКлиентов: false,
+    });
+    flushBase();
+
+    expect(fixture.nativeElement.querySelector('.edit-card-btn')).toBeNull();
   });
 });
