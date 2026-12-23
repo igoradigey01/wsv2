@@ -27,6 +27,30 @@ export const appRoutes: Route[] = [
       import('./cart/cart-page.component').then((m) => m.CartPageComponent),
   },
   {
+    path: 'menu/kak-zakazat',
+    data: { slug: 'kak-zakazat' },
+    loadComponent: () =>
+      import('./info/info-page.component').then((m) => m.InfoPageComponent),
+  },
+  {
+    path: 'menu/oplata-i-dostavka',
+    data: { slug: 'oplata-i-dostavka' },
+    loadComponent: () =>
+      import('./info/info-page.component').then((m) => m.InfoPageComponent),
+  },
+  {
+    path: 'menu/garantiya',
+    data: { slug: 'garantiya' },
+    loadComponent: () =>
+      import('./info/info-page.component').then((m) => m.InfoPageComponent),
+  },
+  {
+    path: 'menu/about',
+    data: { slug: 'about' },
+    loadComponent: () =>
+      import('./info/info-page.component').then((m) => m.InfoPageComponent),
+  },
+  {
     path: '**',
     loadComponent: () =>
       import('./shared/not-found.component').then((m) => m.NotFoundComponent),

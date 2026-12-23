@@ -88,7 +88,13 @@ export function buildSitemapXml(
   productPaths: readonly string[],
 ): string {
   const base = normalizeOrigin(origin);
-  const paths = new Set<string>(['/']);
+  const paths = new Set<string>([
+    '/',
+    '/menu/kak-zakazat',
+    '/menu/oplata-i-dostavka',
+    '/menu/garantiya',
+    '/menu/about',
+  ]);
 
   for (const path of [...categoryPaths, ...productPaths]) {
     const clean = path.trim();

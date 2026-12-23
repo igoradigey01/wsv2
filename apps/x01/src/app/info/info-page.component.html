@@ -1,0 +1,26 @@
+<article class="info-page">
+  <a class="info-page__back" routerLink="/">← В каталог</a>
+  <h1>{{ content.title }}</h1>
+
+  @if (content.intro) {
+    <p class="info-page__intro">{{ content.intro }}</p>
+  }
+
+  @for (section of content.sections; track $index) {
+    <section class="info-page__section">
+      @if (section.heading) {
+        <h2>{{ section.heading }}</h2>
+      }
+      @for (paragraph of section.paragraphs ?? []; track $index) {
+        <p>{{ paragraph }}</p>
+      }
+      @if (section.list?.length) {
+        <ul>
+          @for (item of section.list; track $index) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</article>
